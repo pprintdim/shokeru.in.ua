@@ -13,12 +13,13 @@ if (sec) {
 
 	// геометрія кожної моделі в її власних координатах (довга вісь — X): куди дивиться перед, де електроди й лінза ліхтаря
 	const GEO = {
-		osa:   { front: -1, fit: 2.05, tilt: .38, electrodes: [[-.95, -.005, .19], [-.95, -.005, -.19]], lens: [-.95, -.075, 0], lensR: .062, beamR: .42, beamLen: 1.7, arcAmp: .2 },
-		hyx10: { front: -1, fit: 2.55, tilt: .5, electrodes: [[-.95, -.085, -.055], [-.95, -.085, .055]], lens: [-.95, 0, 0], lensR: .06, beamR: .4, beamLen: 1.9, arcAmp: .3 },
-		// Phazzer: перед — гніздо картриджа (контакти по боках), ліхтар — зверху над гніздом
-		phazzer: { front: -1, fit: 2.15, tilt: .25, electrodes: [[-.95, 0, -.02], [-.95, 0, .29]], lens: [-.94, .19, .135], lensR: .035, beamR: .3, beamLen: 1.5, arcAmp: .2 },
-		// OSA 800 mini: електроди по діагоналі від лінзи
-		osa800: { front: 1, fit: 1.9, tilt: .35, electrodes: [[.95, .1, -.2], [.95, -.1, .2]], lens: [.95, 0, 0], lensR: .1, beamR: .45, beamLen: 1.7, arcAmp: .22 }
+		// координати електродів звірені фронтальними кадрами з маркерами (s3dDebug.frame({marks:true}))
+		osa:   { front: -1, fit: 2.05, tilt: .38, electrodes: [[-.95, -.005, .125], [-.95, -.005, -.135]], lens: [-.95, -.075, 0], lensR: .062, beamR: .42, beamLen: 1.7, arcAmp: .2 },
+		hyx10: { front: -1, fit: 2.55, tilt: .5, electrodes: [[-.95, -.06, -.06], [-.95, -.06, .06]], lens: [-.95, 0, 0], lensR: .06, beamR: .4, beamLen: 1.9, arcAmp: .22 },
+		// Phazzer: перед — гніздо картриджа, дуга між його бічними контактами; ліхтар — зверху над гніздом
+		phazzer: { front: -1, fit: 2.15, tilt: .25, electrodes: [[-.95, 0, -.04], [-.95, 0, .18]], lens: [-.94, .19, .07], lensR: .035, beamR: .3, beamLen: 1.5, arcAmp: .2 },
+		// OSA 800 mini: електроди — верхній і правий шипи біля лінзи
+		osa800: { front: 1, fit: 1.9, tilt: .35, electrodes: [[.95, .142, .025], [.95, .01, -.188]], lens: [.95, 0, 0], lensR: .1, beamR: .45, beamLen: 1.7, arcAmp: .22 }
 	};
 
 	/* ---------- прогрів кешу: під велкомом (після hero-роликів) або коли секція близько ---------- */
@@ -190,9 +191,9 @@ if (sec) {
 			// напрям «від приладу» у світі — від лінзи вперед
 			const out = pr.root.localToWorld(tmpOut.copy(pr.lensOut)).sub(pr.root.localToWorld(tmpW.copy(pr.lensAt))).normalize().clone();
 			const main = jagged(a, b, 14, amp, out);
-			tube(core, main, .0055 * s); tube(glow, main, .02 * s * (.8 + Math.random() * .4));
+			const rs = Math.min(s, 1.1); tube(core, main, .0055 * rs); tube(glow, main, .02 * rs * (.8 + Math.random() * .4));
 			const k = 4 + Math.floor(Math.random() * 6), from = main[k], to = main[Math.min(main.length - 1, k + 3 + Math.floor(Math.random() * 3))];
-			tube(branch, jagged(from, to, 6, amp * 1.6, out, { x: Math.random() - .5, y: Math.random() - .5 }), .012 * s);
+			tube(branch, jagged(from, to, 6, amp * 1.6, out, { x: Math.random() - .5, y: Math.random() - .5 }), .012 * rs);
 			const mid = a.clone().lerp(b, .5);
 			arcLight.position.copy(mid); arcLight.intensity = (1.2 + Math.random() * 2.4) * power;
 			return mid;
@@ -339,11 +340,23 @@ if (sec) {
 				opts = opts || {};
 				if (opts.rot !== undefined) { rotY = opts.rot; vel = 0; }
 				pivot.rotation.set(0, rotY, 0); pivot.position.y = 0; pivot.scale.setScalar(1); const pr = P[cur];
+				const camZ = cam.position.z;
+				if (opts.zoom) { cam.position.set(0, 0, opts.zoom); cam.lookAt(0, 0, 0); }
 				if (pr.ready) {
+					pr.tiltG.rotation.z = opts.flat ? 0 : pr.geo.tilt;
 					pr.beam.material.uniforms.k.value = pr.light ? 1 : 0; pr.lensMesh.material.opacity = pr.light ? 1 : 0; pr.glare.material.opacity = pr.light ? .95 : 0; pr.spot.intensity = pr.light ? 40 : 0;
 					if (opts.arc) { core.visible = glow.visible = branch.visible = true; updateArc(pr, 1.3); } else hideArc();
+					if (opts.marks) {
+						// червоні кульки на точках електродів (звірка координат)
+						this.marks = this.marks || [0, 1].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(.02, 12, 12), new THREE.MeshBasicMaterial({ color: 0xff2020 })); scene.add(m); return m; });
+						pr.root.updateMatrixWorld(true);
+						this.marks.forEach((m, i) => { m.visible = true; m.position.copy(pr.root.localToWorld(pr.electrodes[i].clone())); });
+					} else if (this.marks) this.marks.forEach(m => { m.visible = false; });
+					if (opts.noLight) arcLight.intensity = 0;
 				}
-				r.render(scene, cam); return r.domElement.toDataURL('image/png');
+				r.render(scene, cam);
+				if (opts.zoom) { cam.position.set(0, .05, camZ); cam.lookAt(0, 0, 0); }
+				return r.domElement.toDataURL('image/png');
 			}
 		};
 
