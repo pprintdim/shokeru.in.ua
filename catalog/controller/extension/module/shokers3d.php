@@ -17,8 +17,10 @@ class ControllerExtensionModuleShokers3d extends Controller {
 
 		// ключ → товар і файл моделі; ключ також задає геометрію (електроди, ліхтар) у shokers3d.js
 		$items = array(
-			'osa'   => array('product_id' => 69,  'file' => 'media/3d/osa-928.glb'),
-			'hyx10' => array('product_id' => 162, 'file' => 'media/3d/hy-x10.glb')
+			'osa'     => array('product_id' => 69,  'file' => 'media/3d/osa-928.glb'),
+			'hyx10'   => array('product_id' => 162, 'file' => 'media/3d/hy-x10.glb'),
+			'phazzer' => array('product_id' => 157, 'file' => 'media/3d/phazzer.glb'),
+			'osa800'  => array('product_id' => 62,  'file' => 'media/3d/osa-800.glb')
 		);
 
 		$data['models'] = array();

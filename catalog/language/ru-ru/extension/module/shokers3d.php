@@ -34,3 +34,25 @@ $_['hyx10_feature_3_value'] = '60 мин';
 $_['hyx10_feature_3_label'] = 'Время поражения';
 $_['hyx10_feature_4_value'] = '490 мм';
 $_['hyx10_feature_4_label'] = 'Длина';
+
+// Phazzer (стреляющий)
+$_['phazzer_lead']            = 'Стреляющий шокер пистолетного типа: картридж бьёт на расстоянии, а контакты на корпусе работают как обычный шокер.';
+$_['phazzer_feature_1_value'] = '80 млн В';
+$_['phazzer_feature_1_label'] = 'Напряжение';
+$_['phazzer_feature_2_value'] = '180 Вт';
+$_['phazzer_feature_2_label'] = 'Мощность';
+$_['phazzer_feature_3_value'] = '20 мин';
+$_['phazzer_feature_3_label'] = 'Время поражения';
+$_['phazzer_feature_4_value'] = '155 г';
+$_['phazzer_feature_4_label'] = 'Вес';
+
+// OSA 800 mini
+$_['osa800_lead']            = 'Самый компактный в линейке: 105 мм прорезиненного корпуса с фонариком — прячется в кармане или сумочке.';
+$_['osa800_feature_1_value'] = '60 млн В';
+$_['osa800_feature_1_label'] = 'Напряжение';
+$_['osa800_feature_2_value'] = '120 Вт';
+$_['osa800_feature_2_label'] = 'Мощность';
+$_['osa800_feature_3_value'] = '5 мин';
+$_['osa800_feature_3_label'] = 'Время поражения';
+$_['osa800_feature_4_value'] = '130 г';
+$_['osa800_feature_4_label'] = 'Вес';
