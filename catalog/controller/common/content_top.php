@@ -45,6 +45,10 @@ class ControllerCommonContentTop extends Controller {
 
 		$modules = $this->model_design_layout->getLayoutModules($layout_id, 'content_top');
 
+		// 3D-огляд шокерів (extension/module/shokers3d) живе лише на головній і стає одразу під hero-слайдером
+		// (slideshow); у лейаутах адмінки його нема, тому вставляємо тут
+		$shokers3d = ($route == 'common/home');
+
 		foreach ($modules as $module) {
 			$part = explode('.', $module['code']);
 
@@ -66,6 +70,24 @@ class ControllerCommonContentTop extends Controller {
 						$data['modules'][] = $output;
 					}
 				}
+			}
+
+			if ($shokers3d && $part[0] == 'slideshow') {
+				$shokers3d = false;
+
+				$output = $this->load->controller('extension/module/shokers3d');
+
+				if ($output) {
+					$data['modules'][] = $output;
+				}
+			}
+		}
+
+		if ($shokers3d) {
+			$output = $this->load->controller('extension/module/shokers3d');
+
+			if ($output) {
+				array_unshift($data['modules'], $output);
 			}
 		}
 

@@ -1,0 +1,54 @@
+<link rel="stylesheet" href="{{ style }}">
+<section class="s3d" id="s3d" data-three="{{ three }}" data-models="{{ models_json|e('html_attr') }}" data-warm="{{ warm|e('html_attr') }}" data-sound-on="{{ text_sound_on }}" data-sound-off="{{ text_sound_off }}">
+    <div class="container">
+        <div class="s3d__inner">
+            <div class="s3d__stage" id="s3dStage" aria-label="{{ heading_title }} {{ heading_accent }}">
+                <div class="s3d__loader" aria-hidden="true"><span></span><em>{{ text_loading }}</em></div>
+                <div class="s3d__flash" aria-hidden="true"></div>
+                <div class="s3d__actions">
+                    <button type="button" class="s3d__act" data-s3d-fire><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z" fill="currentColor"/></svg><span>{{ button_fire }}</span></button>
+                    <button type="button" class="s3d__act" data-s3d-light aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 3h12l-2 5v13H8V8L6 3Zm6 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z" fill="currentColor"/></svg><span>{{ button_light }}</span></button>
+                    <button type="button" class="s3d__act s3d__act--icon" data-s3d-sound aria-pressed="true" aria-label="{{ text_sound_off }}" title="{{ text_sound_off }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z" fill="currentColor"/><path class="s3d__wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="s3d__mute" d="m16 9 5 6m0-6-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+                </div>
+                <div class="s3d__hint">{{ text_hint }}</div>
+            </div>
+
+            <div class="s3d__side">
+                <div class="s3d__kick">{{ text_kicker }}</div>
+                <h2 class="title s3d__title">{{ heading_title }}<span>{{ heading_accent }}</span></h2>
+
+                <div class="s3d__tabs" role="tablist">
+                    {% for m in models %}
+                    <button type="button" class="s3d__tab{% if loop.first %} is-active{% endif %}" role="tab" aria-selected="{{ loop.first ? 'true' : 'false' }}" data-s3d-tab="{{ loop.index0 }}">
+                        {% if m.thumb %}<img src="{{ m.thumb }}" alt="" loading="lazy" width="56" height="56">{% endif %}
+                        <span>{{ m.name }}</span>
+                    </button>
+                    {% endfor %}
+                </div>
+
+                <div class="s3d__panels">
+                    {% for m in models %}
+                    <div class="s3d__panel{% if loop.first %} is-active{% endif %}" data-s3d-panel>
+                        <h3 class="s3d__name">{{ m.name }}</h3>
+                        <p class="s3d__lead">{{ m.lead }}</p>
+                        <ul class="s3d__feats">
+                            {% for f in m.features %}
+                            <li><b>{{ f.value }}</b><span>{{ f.label }}</span></li>
+                            {% endfor %}
+                        </ul>
+                        <div class="s3d__buy">
+                            <div class="s3d__price">
+                                <b>{{ m.price }}</b>
+                                {% if m.old %}<s>{{ m.old }}</s>{% endif %}
+                                <small class="{{ m.in_stock ? 'is-stock' : 'is-order' }}">{{ m.in_stock ? text_in_stock : text_out_stock }}</small>
+                            </div>
+                            <a class="btn s3d__btn" href="{{ m.href }}">{{ button_more }}</a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+<script type="module" src="{{ script }}"></script>

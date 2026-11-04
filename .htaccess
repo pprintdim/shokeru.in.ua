@@ -1,7 +1,7 @@
 Options +FollowSymlinks
 Options -Indexes
 RewriteEngine On
-RewriteBase /shokeru/
+RewriteBase /NanoChemicalGroup/central-office/trading-house/shokeru.in.ua/
 RewriteRule ^sitemap\.xml$ index.php?route=extension/feed/google_sitemap [L]
 RewriteRule ^sitemap/([a-z]+)\.xml$ index.php?route=extension/feed/google_sitemap&sitemap_section=$1 [L]
 RewriteCond %{REQUEST_FILENAME} !-f
