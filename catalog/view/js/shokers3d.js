@@ -13,8 +13,8 @@ if (sec) {
 
 	// геометрія кожної моделі в її власних координатах (довга вісь — X): куди дивиться перед, де електроди й лінза ліхтаря
 	const GEO = {
-		osa:   { front: -1, fit: 2.05, tilt: .38, electrodes: [[-.95, -.005, .19], [-.95, -.005, -.19]], lens: [-.95, -.005, 0], lensR: .07, beamR: .55, beamLen: 2.4, arcAmp: .2 },
-		hyx10: { front: -1, fit: 2.55, tilt: .5, electrodes: [[-.95, -.085, -.055], [-.95, -.085, .055]], lens: [-.95, 0, 0], lensR: .06, beamR: .5, beamLen: 2.6, arcAmp: .3 }
+		osa:   { front: -1, fit: 2.05, tilt: .38, electrodes: [[-.95, -.005, .19], [-.95, -.005, -.19]], lens: [-.95, -.075, 0], lensR: .062, beamR: .42, beamLen: 1.7, arcAmp: .2 },
+		hyx10: { front: -1, fit: 2.55, tilt: .5, electrodes: [[-.95, -.085, -.055], [-.95, -.085, .055]], lens: [-.95, 0, 0], lensR: .06, beamR: .4, beamLen: 1.9, arcAmp: .3 }
 	};
 
 	/* ---------- прогрів кешу: під велкомом (після hero-роликів) або коли секція близько ---------- */
@@ -92,7 +92,7 @@ if (sec) {
 		const key = new THREE.DirectionalLight(0xffffff, 2); key.position.set(3, 4, 5); scene.add(key);
 		const rim = new THREE.DirectionalLight(0xc5ff24, 1.6); rim.position.set(-4, 2, -3); scene.add(rim);
 		const rim2 = new THREE.DirectionalLight(0x7fb7ff, 1); rim2.position.set(4, -2, -2); scene.add(rim2);
-		const arcLight = new THREE.PointLight(0xdcff5a, 0, 3.5, 1.6); scene.add(arcLight);
+		const arcLight = new THREE.PointLight(0xdcff5a, 0, 3, 1.8); scene.add(arcLight);
 
 		const pivot = new THREE.Group(); scene.add(pivot);
 
@@ -109,9 +109,16 @@ if (sec) {
 		const beamMat = new THREE.ShaderMaterial({
 			transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
 			uniforms: { c: { value: new THREE.Color(0xfff3cc) }, k: { value: 0 } },
-			vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-			fragmentShader: 'varying vec2 vUv;uniform vec3 c;uniform float k;void main(){float t=vUv.y;float a=pow(t,2.4)*.6*k;gl_FragColor=vec4(c,a);}'
+			// яскравіше біля лінзи (uv.y=1 у вершині конуса), згасає до кінця; краї конуса мʼякі (френель — силует прозоріший)
+			vertexShader: 'varying vec2 vUv;varying vec3 vN,vV;void main(){vUv=uv;vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=-mv.xyz;gl_Position=projectionMatrix*mv;}',
+			fragmentShader: 'varying vec2 vUv;varying vec3 vN,vV;uniform vec3 c;uniform float k;void main(){float t=vUv.y;float f=abs(dot(normalize(vN),normalize(vV)));float a=pow(t,1.6)*.55*k*(.45+.55*f);gl_FragColor=vec4(c,a);}'
 		});
+		// відблиск лампи — білборд із радіальним градієнтом, видно з будь-якого кута
+		const glareTex = (() => {
+			const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d');
+			const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,250,230,1)'); g.addColorStop(.25, 'rgba(255,245,210,.55)'); g.addColorStop(.6, 'rgba(255,240,190,.12)'); g.addColorStop(1, 'rgba(255,240,190,0)');
+			x.fillStyle = g; x.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+		})();
 		const P = MODELS.map(m => {
 			const g = new THREE.Group(); g.visible = false; pivot.add(g);
 			return { key: m.key, src: m.src, geo: GEO[m.key] || GEO.osa, g, ready: false, light: false };
@@ -140,16 +147,18 @@ if (sec) {
 				const beam = new THREE.Mesh(new THREE.ConeGeometry(G.beamR, G.beamLen, 48, 1, true), beamMat.clone());
 				beam.position.copy(lens).addScaledVector(dir, G.beamLen / 2); beam.rotation.z = G.front > 0 ? Math.PI / 2 : -Math.PI / 2;
 				const spot = new THREE.SpotLight(0xfff1c8, 0, 7, .5, .6, 1.2); spot.position.copy(lens); spot.target.position.copy(lens).addScaledVector(dir, 4);
-				root.add(lensMesh, beam, spot, spot.target);
+				const glare = new THREE.Sprite(new THREE.SpriteMaterial({ map: glareTex, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+				glare.position.copy(lens).addScaledVector(dir, .04); glare.scale.setScalar(G.lensR * 9);
+				root.add(lensMesh, beam, spot, spot.target, glare);
 				const tiltG = new THREE.Group(); tiltG.rotation.z = G.tilt; tiltG.add(holder); pr.g.add(tiltG);
-				Object.assign(pr, { root, holder, tiltG, lensMesh, beam, spot, electrodes: G.electrodes.map(V), lensAt: lens.clone(), lensOut: lens.clone().add(dir), ready: true });
+				Object.assign(pr, { root, holder, tiltG, lensMesh, beam, spot, glare, electrodes: G.electrodes.map(V), lensAt: lens.clone(), lensOut: lens.clone().add(dir), ready: true });
 				if (cur === P.indexOf(pr)) onReady();
 			}, undefined, e => console.error(e));
 		});
 
 		/* ---------- дуга розряду ---------- */
 		const coreMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .95, depthWrite: false, blending: THREE.AdditiveBlending });
-		const glowMat = new THREE.MeshBasicMaterial({ color: 0xc5ff24, transparent: true, opacity: .45, depthWrite: false, blending: THREE.AdditiveBlending });
+		const glowMat = new THREE.MeshBasicMaterial({ color: 0xc5ff24, transparent: true, opacity: .32, depthWrite: false, blending: THREE.AdditiveBlending });
 		const core = new THREE.Mesh(new THREE.BufferGeometry(), coreMat), glow = new THREE.Mesh(new THREE.BufferGeometry(), glowMat), branch = new THREE.Mesh(new THREE.BufferGeometry(), glowMat.clone());
 		branch.material.opacity = .3;
 		[core, glow, branch].forEach(m => { m.visible = false; m.frustumCulled = false; scene.add(m); });
@@ -181,7 +190,7 @@ if (sec) {
 			const k = 4 + Math.floor(Math.random() * 6), from = main[k], to = main[Math.min(main.length - 1, k + 3 + Math.floor(Math.random() * 3))];
 			tube(branch, jagged(from, to, 6, amp * 1.6, out, { x: Math.random() - .5, y: Math.random() - .5 }), .012 * s);
 			const mid = a.clone().lerp(b, .5);
-			arcLight.position.copy(mid); arcLight.intensity = (4 + Math.random() * 8) * power;
+			arcLight.position.copy(mid); arcLight.intensity = (1.2 + Math.random() * 2.4) * power;
 			return mid;
 		}
 		function hideArc() { core.visible = glow.visible = branch.visible = false; arcLight.intensity = 0; }
@@ -290,7 +299,7 @@ if (sec) {
 				const want = pr.light ? 1 : 0, bm = pr.beam.material.uniforms.k;
 				bm.value += (want - bm.value) * (1 - Math.exp(-8 * dt));
 				const fl = bm.value * (.92 + Math.sin(t * 31) * .04 + Math.sin(t * 7) * .04);
-				pr.lensMesh.material.opacity = fl; pr.spot.intensity = fl * 40;
+				pr.lensMesh.material.opacity = fl; pr.glare.material.opacity = fl * .95; pr.spot.intensity = fl * 40;
 
 				// розряд: ~0.55 с дуги з новою формою щокадру, іскри з електродів
 				if (act) {
@@ -327,7 +336,7 @@ if (sec) {
 				if (opts.rot !== undefined) { rotY = opts.rot; vel = 0; }
 				pivot.rotation.set(0, rotY, 0); pivot.position.y = 0; pivot.scale.setScalar(1); const pr = P[cur];
 				if (pr.ready) {
-					pr.beam.material.uniforms.k.value = pr.light ? 1 : 0; pr.lensMesh.material.opacity = pr.light ? 1 : 0; pr.spot.intensity = pr.light ? 40 : 0;
+					pr.beam.material.uniforms.k.value = pr.light ? 1 : 0; pr.lensMesh.material.opacity = pr.light ? 1 : 0; pr.glare.material.opacity = pr.light ? .95 : 0; pr.spot.intensity = pr.light ? 40 : 0;
 					if (opts.arc) { core.visible = glow.visible = branch.visible = true; updateArc(pr, 1.3); } else hideArc();
 				}
 				r.render(scene, cam); return r.domElement.toDataURL('image/png');
