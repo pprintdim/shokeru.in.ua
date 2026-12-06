@@ -14,7 +14,7 @@ $_['text_account']      = 'Личный Кабинет';
 $_['text_order']        = 'История заказов';
 $_['text_wishlist']     = 'Закладки';
 $_['text_newsletter']   = 'Рассылка';
-$_['text_powered'] = '© %s, %s  |  Все права защищены';
+$_['text_powered'] = '© NanoChemical Group. All rights reserved.';
 $_['text_customers'] = 'Информация клиентам';
 
 $_['text_fab_top'] = 'Наверх';

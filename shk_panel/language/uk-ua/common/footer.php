@@ -1,6 +1,6 @@
 <?php
 // Text
-$_['text_footer'] = '<a href="https://shokeru.in.ua" target="_blank">shokeru.in.ua</a> &copy; ' . date('Y') . ' · Розроблено: <a href="https://pprintdim.com" target="_blank" rel="noopener">pprintdim.com</a>';
+$_['text_footer'] = '© NanoChemical Group. All rights reserved.';
 $_['text_version']  = '<div class="alert">
   <i class="fa fa-download"></i> Магазин модулів для 
   <a target="_blank" href="https://ocmod.net/ua/moduli/"> Opencart %s <i class="fa fa-external-link"></i></a>

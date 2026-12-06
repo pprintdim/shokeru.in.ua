@@ -91,7 +91,7 @@
         <div class="footer__bottom">
             <div class="container">
                 <div class="footer__bottom-inner">
-                    <p class="footer__bottom-copy"></p>
+                    <p class="footer__bottom-copy">{{ powered }}</p>
                     {% if legal %}
                     <nav class="footer__legal" aria-label="{{ text_legal }}">
                         {% for link in legal %}<a href="{{ link.href }}">{{ link.title }}</a>{% endfor %}
