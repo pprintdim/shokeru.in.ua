@@ -1908,6 +1908,16 @@ class ControllerSaleOrder extends Controller {
 			}
 		}
 		$base = rtrim(defined('HTTPS_CATALOG') && HTTPS_CATALOG ? HTTPS_CATALOG : HTTP_CATALOG, '/') . '/';
+		// NCG-ORDERS-SEO: SEO-адреса товару (як canonical на сайті) з seo_url, магазин 0, мова адмінки
+		$seo = array();
+		if ($ids) {
+			$query = $this->db->query("SELECT `query`, keyword FROM `" . DB_PREFIX . "seo_url` WHERE store_id = '0' AND language_id = '" . (int)$this->config->get('config_language_id') . "' AND `query` IN ('product_id=" . implode("','product_id=", array_unique($ids)) . "')");
+			foreach ($query->rows as $row) {
+				if (trim($row['keyword']) !== '') {
+					$seo[(int)substr($row['query'], 11)] = $base . rawurlencode(trim($row['keyword']));
+				}
+			}
+		}
 		$out = array();
 		foreach ($rows as $row) {
 			$id = (int)$row['product_id'];
@@ -1916,7 +1926,7 @@ class ControllerSaleOrder extends Controller {
 				'name'       => html_entity_decode($row['name'], ENT_QUOTES, 'UTF-8'),
 				'quantity'   => (int)$row['quantity'],
 				'thumb'      => $this->ncgThumb(isset($images[$id]) ? $images[$id] : ''),
-				'store_href' => isset($images[$id]) ? $base . 'index.php?route=product/product&product_id=' . $id : '',
+				'store_href' => isset($images[$id]) ? (isset($seo[$id]) ? $seo[$id] : $base . 'index.php?route=product/product&product_id=' . $id) : '',
 				'href'       => $this->url->link('catalog/product/edit', 'user_token=' . $this->session->data['user_token'] . '&product_id=' . $id, true)
 			);
 		}
