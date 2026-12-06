@@ -1,6 +1,6 @@
 <?php
 // contacts gate: контакти лише для дозволених країн, без ботів і AI
-if (is_file('/usr/local/share/ncg/contacts-gate/gate.php')) { require_once '/usr/local/share/ncg/contacts-gate/gate.php'; }
+if (is_file('/usr/local/share/contacts-gate/gate.php')) { require_once '/usr/local/share/contacts-gate/gate.php'; }
 // Version
 define('VERSION', '3.0.5.0');
 

@@ -226,8 +226,8 @@ class ControllerSaleOrder extends Controller {
 
 		foreach ($results as $result) {
 			$data['orders'][] = array(
-				'ncg_products'  => $this->ncgOrderProducts($result['order_id'], 6), // NCG-ORDERS
-				'ncg_more'      => max(0, count($this->model_sale_order->getOrderProducts($result['order_id'])) - 6),
+				'ext_products'  => $this->orderPreviewProducts($result['order_id'], 6), // ORDER-PREVIEW
+				'ext_more'      => max(0, count($this->model_sale_order->getOrderProducts($result['order_id'])) - 6),
 				'order_id'      => $result['order_id'],
 				'customer'      => $result['customer'],
 				'order_status'  => $result['order_status'] ? $result['order_status'] : $this->language->get('text_missing'),
@@ -938,15 +938,15 @@ class ControllerSaleOrder extends Controller {
 			$products = $this->model_sale_order->getOrderProducts($this->request->get['order_id']);
 
 
-			// NCG-ORDERS: фото й сторінка товару на сайті для кожної позиції
+			// ORDER-PREVIEW: фото й сторінка товару на сайті для кожної позиції
 
-			$ncg_items = array();
+			$ext_items = array();
 
-			$ncg_list = $this->ncgOrderProducts($this->request->get['order_id']);
+			$ext_list = $this->orderPreviewProducts($this->request->get['order_id']);
 
-			foreach ($products as $ncg_i => $ncg_p) {
+			foreach ($products as $ext_i => $ext_p) {
 
-				$ncg_items[$ncg_p['order_product_id']] = isset($ncg_list[$ncg_i]) ? $ncg_list[$ncg_i] : array('thumb' => '', 'store_href' => '');
+				$ext_items[$ext_p['order_product_id']] = isset($ext_list[$ext_i]) ? $ext_list[$ext_i] : array('thumb' => '', 'store_href' => '');
 
 			}
 			foreach ($products as $product) {
@@ -976,8 +976,8 @@ class ControllerSaleOrder extends Controller {
 				}
 
 				$data['products'][] = array(
-					'ncg_thumb'      => $ncg_items[$product['order_product_id']]['thumb'], // NCG-ORDERS
-					'ncg_store_href' => $ncg_items[$product['order_product_id']]['store_href'],
+					'ext_thumb'      => $ext_items[$product['order_product_id']]['thumb'], // ORDER-PREVIEW
+					'ext_store_href' => $ext_items[$product['order_product_id']]['store_href'],
 					'order_product_id' => $product['order_product_id'],
 					'product_id'       => $product['product_id'],
 					'name'    	 	   => $product['name'],
@@ -1888,8 +1888,8 @@ class ControllerSaleOrder extends Controller {
 		$this->response->setOutput($this->load->view('sale/order_shipping', $data));
 	}
 
-	// NCG-ORDERS: товари замовлення з фото й посиланням на сторінку товару на сайті (не в адмінці)
-	private function ncgOrderProducts($order_id, $limit = 0) {
+	// ORDER-PREVIEW: товари замовлення з фото й посиланням на сторінку товару на сайті (не в адмінці)
+	private function orderPreviewProducts($order_id, $limit = 0) {
 		$this->load->model('sale/order');
 		$this->load->model('tool/image');
 		$rows = $this->model_sale_order->getOrderProducts((int)$order_id);
@@ -1908,7 +1908,7 @@ class ControllerSaleOrder extends Controller {
 			}
 		}
 		$base = rtrim(defined('HTTPS_CATALOG') && HTTPS_CATALOG ? HTTPS_CATALOG : HTTP_CATALOG, '/') . '/';
-		// NCG-ORDERS-SEO: SEO-адреса товару (як canonical на сайті) з seo_url, магазин 0, мова адмінки
+		// ORDER-PREVIEW-SEO: SEO-адреса товару (як canonical на сайті) з seo_url, магазин 0, мова адмінки
 		$seo = array();
 		if ($ids) {
 			$query = $this->db->query("SELECT `query`, keyword FROM `" . DB_PREFIX . "seo_url` WHERE store_id = '0' AND language_id = '" . (int)$this->config->get('config_language_id') . "' AND `query` IN ('product_id=" . implode("','product_id=", array_unique($ids)) . "')");
@@ -1925,7 +1925,7 @@ class ControllerSaleOrder extends Controller {
 				'product_id' => $id,
 				'name'       => html_entity_decode($row['name'], ENT_QUOTES, 'UTF-8'),
 				'quantity'   => (int)$row['quantity'],
-				'thumb'      => $this->ncgThumb(isset($images[$id]) ? $images[$id] : ''),
+				'thumb'      => $this->orderPreviewThumb(isset($images[$id]) ? $images[$id] : ''),
 				'store_href' => isset($images[$id]) ? (isset($seo[$id]) ? $seo[$id] : $base . 'index.php?route=product/product&product_id=' . $id) : '',
 				'href'       => $this->url->link('catalog/product/edit', 'user_token=' . $this->session->data['user_token'] . '&product_id=' . $id, true)
 			);
@@ -1933,7 +1933,7 @@ class ControllerSaleOrder extends Controller {
 		return $out;
 	}
 
-	private function ncgThumb($image) {
+	private function orderPreviewThumb($image) {
 		$base = rtrim(defined('HTTPS_CATALOG') && HTTPS_CATALOG ? HTTPS_CATALOG : HTTP_CATALOG, '/') . '/';
 		if ($image === '' || !is_file(DIR_IMAGE . $image)) {
 			return $this->model_tool_image->resize('no_image.png', 80, 80);
