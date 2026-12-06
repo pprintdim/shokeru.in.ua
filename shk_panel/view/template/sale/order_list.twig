@@ -117,7 +117,7 @@
                     {% endif %}
                     <input type="hidden" name="shipping_code[]" value="{{ order.shipping_code }}" /></td>
                   <td class="text-right">{{ order.order_id }}</td>
-                  <td class="text-left">{{ order.customer }}</td>
+                  <td class="text-left">{{ order.customer }}{# NCG-ORDERS #}{% if order.ncg_products %}<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px">{% for item in order.ncg_products %}<a href="{% if item.store_href %}{{ item.store_href }}{% else %}{{ item.href }}{% endif %}" target="_blank" rel="noopener" title="{{ item.name }} &times; {{ item.quantity }}"><img src="{{ item.thumb }}" alt="{{ item.name }}" width="40" height="40" style="width:40px;height:40px;object-fit:contain;background:#fff;border:1px solid #ddd;border-radius:3px"></a>{% endfor %}{% if order.ncg_more %}<span style="align-self:center;color:#888;font-size:12px">+{{ order.ncg_more }}</span>{% endif %}</div>{% endif %}</td>
                   <td class="text-left">{{ order.order_status }}</td>
                   <td class="text-right">{{ order.total }}</td>
                   <td class="text-left">{{ order.date_added }}</td>
