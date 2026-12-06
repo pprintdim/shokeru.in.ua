@@ -14,7 +14,7 @@ $_['text_account']      = 'My Account';
 $_['text_order']        = 'Order History';
 $_['text_wishlist']     = 'Wish List';
 $_['text_newsletter']   = 'Newsletter';
-$_['text_powered']      = '© <a href=https://nanochemicalgroup.com target=_blank rel=noopener>NanoChemical Group</a>. All rights reserved.';
+$_['text_powered']      = '© <a href=https://nanochemical.group target=_blank rel=noopener>NanoChemical Group</a>. All rights reserved.';
 $_['text_customers'] = 'Customer Information';
 
 $_['text_fab_top'] = 'Back to top';

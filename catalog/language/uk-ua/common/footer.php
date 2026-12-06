@@ -15,7 +15,7 @@ $_['text_order'] = 'Історія замовлень';
 $_['text_wishlist'] = 'Закладки';
 $_['text_newsletter'] = 'Розсилка';
 $_['text_customers'] = 'Інформація клієнтам';
-$_['text_powered'] = '© <a href=https://nanochemicalgroup.com target=_blank rel=noopener>NanoChemical Group</a>. All rights reserved.';
+$_['text_powered'] = '© <a href=https://nanochemical.group target=_blank rel=noopener>NanoChemical Group</a>. All rights reserved.';
 $_['text_fab_top'] = 'Нагору';
 $_['text_fab_call'] = 'Подзвонити';
 
