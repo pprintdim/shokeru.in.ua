@@ -6,6 +6,9 @@
  * Подія: catalog/model/checkout/order/addOrderHistory/after → extension/module/order_notify/send
  * Налаштування (oc_setting, code = order_notify): order_notify_status, order_notify_url, order_notify_token.
  * Помилка відправки ніколи не ламає оформлення замовлення.
+ *
+ * recent — 3 останні замовлення для отримувача сповіщень (підпис HMAC: ключ = sha256 токена магазину,
+ * повідомлення "recent|<ts>", не старше 5 хв). Відповідь — base64url JSON, щоб фільтри виводу її не змінювали.
  */
 class ControllerExtensionModuleOrderNotify extends Controller {
 	public function send($route = '', $args = array(), $output = null) {
@@ -14,6 +17,30 @@ class ControllerExtensionModuleOrderNotify extends Controller {
 		} catch (\Throwable $e) {
 			$this->log->write('order_notify: ' . $e->getMessage());
 		}
+	}
+
+	public function recent() {
+		$token = (string)$this->config->get('order_notify_token');
+		$ts = (int)($this->request->get['ts'] ?? 0);
+		$sig = (string)($this->request->get['sig'] ?? '');
+		if (!$this->config->get('order_notify_status') || $token === '' || abs(time() - $ts) > 300
+			|| !hash_equals(hash_hmac('sha256', 'recent|' . $ts, hash('sha256', $token)), $sig)) {
+			http_response_code(403);
+			exit;
+		}
+		$orders = array();
+		$rows = $this->db->query("SELECT order_id, order_status_id FROM `" . DB_PREFIX . "order` WHERE order_status_id > 0 ORDER BY date_added DESC, order_id DESC LIMIT 3");
+		foreach ($rows->rows as $row) {
+			$payload = $this->payload((int)$row['order_id'], (int)$row['order_status_id']);
+			if ($payload) {
+				$orders[] = $payload;
+			}
+		}
+		$json = json_encode(array('orders' => $orders), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+		header('Content-Type: text/plain; charset=utf-8');
+		header('Cache-Control: no-store');
+		echo hash('sha256', $json) . '.' . rtrim(strtr(base64_encode($json), '+/', '-_'), '=');
+		exit;
 	}
 
 	private function handle($order_id, $order_status_id) {
@@ -32,10 +59,22 @@ class ControllerExtensionModuleOrderNotify extends Controller {
 			return;
 		}
 
+		$payload = $this->payload($order_id, $order_status_id);
+		if (!$payload) {
+			return;
+		}
+		$this->post($url, $token, $payload, $order_id);
+	}
+
+	/** Коротка картка замовлення (клієнт, доставка, оплата, товари з посиланнями, сума). */
+	private function payload($order_id, $order_status_id) {
+		if (!is_file(DIR_APPLICATION . 'model/checkout/order.php')) {
+			return null; // магазин без оформлення замовлень
+		}
 		$this->load->model('checkout/order');
 		$order = $this->model_checkout_order->getOrder($order_id);
 		if (!$order) {
-			return;
+			return null;
 		}
 
 		$language_id = (int)$order['language_id'] ?: (int)$this->config->get('config_language_id');
@@ -90,6 +129,10 @@ class ControllerExtensionModuleOrderNotify extends Controller {
 			'total_formatted' => html_entity_decode($this->currency->format($order['total'], $order['currency_code'], $order['currency_value']), ENT_QUOTES, 'UTF-8'),
 		);
 
+		return $payload;
+	}
+
+	private function post($url, $token, $payload, $order_id) {
 		$ch = curl_init($url);
 		curl_setopt_array($ch, array(
 			CURLOPT_POST           => true,
