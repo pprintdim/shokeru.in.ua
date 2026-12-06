@@ -1,6 +1,6 @@
 <?php
 // Text
-$_['text_footer'] = '© NanoChemical Group. All rights reserved.';
+$_['text_footer'] = '© <a href=https://nanochemicalgroup.com target=_blank rel=noopener>NanoChemical Group</a>. All rights reserved.';
 $_['text_version']  = '<div class="alert">
   <i class="fa fa-download"></i> Магазин модулей для 
   <a target="_blank" href="https://ocmod.net/moduli/"> Opencart %s <i class="fa fa-external-link"></i></a>
