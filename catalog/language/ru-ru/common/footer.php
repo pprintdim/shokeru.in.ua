@@ -14,7 +14,7 @@ $_['text_account']      = 'Личный Кабинет';
 $_['text_order']        = 'История заказов';
 $_['text_wishlist']     = 'Закладки';
 $_['text_newsletter']   = 'Рассылка';
-$_['text_powered'] = '© <a href=https://nanochemical.group target=_blank rel=noopener>NanoChemical Group</a>. All rights reserved.';
+$_['text_powered'] = '© ' . date('Y') . ' Shokeru. All rights reserved.';
 $_['text_customers'] = 'Информация клиентам';
 
 $_['text_fab_top'] = 'Наверх';

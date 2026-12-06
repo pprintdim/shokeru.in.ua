@@ -1,5 +1,5 @@
 <?php
-// NCG contacts gate: контакти лише для UA/AL/GB/ЄС, без ботів і AI (stores.crm/cloudpanel-custom/contacts-gate)
+// contacts gate: контакти лише для дозволених країн, без ботів і AI
 if (is_file('/usr/local/share/ncg/contacts-gate/gate.php')) { require_once '/usr/local/share/ncg/contacts-gate/gate.php'; }
 // Version
 define('VERSION', '3.0.5.0');
