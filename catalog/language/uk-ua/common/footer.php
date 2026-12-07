@@ -15,7 +15,7 @@ $_['text_order'] = 'Історія замовлень';
 $_['text_wishlist'] = 'Закладки';
 $_['text_newsletter'] = 'Розсилка';
 $_['text_customers'] = 'Інформація клієнтам';
-$_['text_powered'] = '© ' . date('Y') . ' Shokeru. All rights reserved.';
+$_['text_powered'] = '© 2013 - ' . date('Y') . ' Shokeru.in.ua';
 $_['text_fab_top'] = 'Нагору';
 $_['text_fab_call'] = 'Подзвонити';
 
