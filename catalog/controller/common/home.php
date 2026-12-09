@@ -42,7 +42,7 @@ class ControllerCommonHome extends Controller {
 	private function welcomeOverlay() {
 		$this->load->language('common/welcome');
 
-		foreach (array('heading_title', 'text_aria', 'text_eyebrow', 'text_lead', 'text_sound_on', 'text_sound_off') as $key) {
+		foreach (array('heading_title', 'text_aria', 'text_eyebrow', 'text_lead', 'text_skip_intro') as $key) {
 			$data[$key] = $this->language->get($key);
 		}
 

@@ -339,7 +339,7 @@
     var progEl = overlay.querySelector('[data-welcome-progress]');
     var pctEl = overlay.querySelector('[data-welcome-pct]');
     var lead = overlay.querySelector('[data-welcome-type]');
-    var sound = overlay.querySelector('[data-welcome-sound]');
+    var skip = overlay.querySelector('[data-welcome-skip]');
     var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var mobile = window.matchMedia && window.matchMedia('(max-width: 767px)').matches;
 
@@ -349,8 +349,6 @@
     var mobileSrc = vid.getAttribute('data-src-mobile');
 
     if (mobileSrc && mobile) vid.src = mobileSrc;
-
-    var hasAudio = vid.hasAttribute(mobile && mobileSrc ? 'data-has-audio-mobile' : 'data-has-audio');
 
     root.classList.add('welcome-lock');
     body.classList.add('welcome-behind', 'welcome-loading');
@@ -487,8 +485,13 @@
         if (bg && bg.catch) bg.catch(function () {});
 
         typeLead();
+
+        // «Пропустити» — через 2,3 с після того, як відкрився ролик
+        if (skip) setTimeout(function () { if (!closed) { skip.hidden = false; requestAnimationFrame(function () { skip.classList.add('is-visible'); }); } }, 2300);
       }, 300);
     }
+
+    if (skip) skip.addEventListener('click', close);
 
     var videoReady = new Promise(function (resolve) {
       if (vid.readyState >= 2) return resolve();
@@ -510,7 +513,11 @@
        Банера немає — годиться будь-яка дія. Не раніше, ніж допечатається лід. */
     var MOVES = ['pointerdown', 'wheel', 'touchstart', 'keydown'];
 
-    function interact() { if (armed) startShow(); else pending = true; }
+    function interact(e) {
+      // натиск на «Пропустити» — не команда «грай зі звуком»
+      if (e && e.target && e.target.closest && e.target.closest('[data-welcome-skip]')) return;
+      if (armed) startShow(); else pending = true;
+    }
     function listenMoves() { MOVES.forEach(function (n) { window.addEventListener(n, interact, { passive: true }); }); }
     function stopMoves() { MOVES.forEach(function (n) { window.removeEventListener(n, interact); }); }
 
@@ -550,18 +557,6 @@
     }
 
     /* ── 3. перегляд ── */
-    function syncSound() {
-      if (!sound) return;
-
-      sound.classList.toggle('is-muted', vid.muted);
-      sound.setAttribute('aria-pressed', vid.muted ? 'true' : 'false');
-
-      var label = sound.getAttribute(vid.muted ? 'data-label-off' : 'data-label-on') || '';
-
-      sound.setAttribute('aria-label', label);
-      sound.setAttribute('title', label);
-    }
-
     function startShow() {
       if (playing || closed) return;
       playing = true;
@@ -576,28 +571,17 @@
       vid.currentTime = 0;
       vid.muted = false;
 
-      if (sound && hasAudio) { syncSound(); sound.classList.add('is-ready'); }
-
       var started = vid.play();
 
       // звук усе ж заблокували — краще показати без нього, ніж нічого
       if (started && started.catch) {
         started.catch(function () {
           vid.muted = true;
-          syncSound();
 
           var retry = vid.play();
           if (retry && retry.catch) retry.catch(function () {});
         });
       }
-    }
-
-    if (sound) {
-      sound.addEventListener('click', function () {
-        vid.muted = !vid.muted;
-        syncSound();
-        if (!vid.muted && vid.paused) vid.play().catch(function () {});
-      });
     }
 
     // ролик майже відкрутився — виходимо рівно на його кінці, без обриву
