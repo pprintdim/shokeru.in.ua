@@ -2,11 +2,13 @@
    Кнопка показує символ і код поточної валюти, список — символ + код + назва. Рендериться лише коли валют більше однієї. #}
 {% if currencies|length > 1 %}
 {% set current = null %}{% for item in currencies %}{% if item.code == code %}{% set current = item %}{% endif %}{% endfor %}
+{# короткий знак валюти для кнопки: «грн.» з налаштувань у шапці задовгий #}
+{% set signs = {'UAH': '₴', 'USD': '$', 'EUR': '€'} %}
 <form action="{{ action }}" method="post" class="header__lang header__currency" aria-label="{{ text_currency }}" data-currency-form>
-  <div class="header__lang-selected" role="button" tabindex="0" aria-haspopup="true" title="{{ current ? current.title : text_currency }}">{{ current ? ((current.symbol_left ?: current.symbol_right)|trim) : '¤' }} {{ code }}</div>
+  <div class="header__lang-selected" role="button" tabindex="0" aria-haspopup="true" title="{{ current ? current.title : text_currency }}"><span class="header__currency-sign" aria-hidden="true">{{ signs[code] ?? (current ? ((current.symbol_left ?: current.symbol_right)|trim) : '¤') }}</span>{{ code }}</div>
   <div class="header__lang-content">
     {% for item in currencies %}
-    <button type="submit" name="code" value="{{ item.code }}" class="header__currency-item{{ item.code == code ? ' is-active' : '' }}"{% if item.code == code %} aria-current="true"{% endif %}><span class="header__currency-symbol" aria-hidden="true">{{ (item.symbol_left ?: item.symbol_right)|trim }}</span><span class="header__currency-code">{{ item.code }}</span><span class="header__currency-title">{{ item.title }}</span></button>
+    <button type="submit" name="code" value="{{ item.code }}" class="header__currency-item{{ item.code == code ? ' is-active' : '' }}"{% if item.code == code %} aria-current="true"{% endif %}><span class="header__currency-symbol" aria-hidden="true">{{ signs[item.code] ?? (item.symbol_left ?: item.symbol_right)|trim }}</span><span class="header__currency-code">{{ item.code }}</span><span class="header__currency-title">{{ item.title }}</span></button>
     {% endfor %}
   </div>
   <input type="hidden" name="redirect" value="{{ redirect }}" />

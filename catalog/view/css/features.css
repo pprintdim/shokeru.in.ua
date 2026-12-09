@@ -825,3 +825,130 @@ button.header__lang-selected { padding: 0; background: none; text-transform: non
 @media (prefers-reduced-motion: reduce) {
     .skbar, .skbar.is-visible { transition: none; }
 }
+
+/* ------------------------------------------------------------------ перемикачі мови й валюти: пігулки + картка-список (2026-12-09) */
+.header__switch { gap: 8px; }
+.header__lang-selected,
+button.header__lang-selected {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 10px 0 14px;
+    border: 1px solid rgba(255, 255, 255, .18);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .04);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    color: #fff;
+    -webkit-user-select: none;
+    user-select: none;
+    transition: border-color .2s ease, background-color .2s ease, color .2s ease;
+}
+/* стрілка фарбується кольором тексту (маска замість білого svg) */
+.header__lang-selected:after {
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill-rule='evenodd' d='M3 3.5 6 6.5 9 3.5 10 4.5 6 8.5 2 4.5Z'/%3E%3C/svg%3E") center / 12px no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill-rule='evenodd' d='M3 3.5 6 6.5 9 3.5 10 4.5 6 8.5 2 4.5Z'/%3E%3C/svg%3E") center / 12px no-repeat;
+    opacity: .75;
+    transition: transform .2s ease;
+}
+.header__lang-selected:hover,
+.header__lang.active .header__lang-selected {
+    border-color: #C5FF24;
+    background: rgba(197, 255, 36, .08);
+    color: #C5FF24;
+}
+.header__lang-selected:focus-visible {
+    border-color: #C5FF24;
+    box-shadow: none;
+    outline: 1px solid #C5FF24;
+    outline-offset: -1px;
+}
+.header__currency-sign { font-size: 14px; color: #C5FF24; }
+
+.header__lang-content,
+.header__currency .header__lang-content {
+    display: flex;
+    top: calc(100% + 8px);
+    left: 0;
+    right: auto;
+    z-index: 20;
+    min-width: 176px;
+    padding: 6px;
+    gap: 2px;
+    border: 1px solid rgba(255, 255, 255, .1);
+    border-radius: 14px;
+    background: rgba(28, 30, 30, .92);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, .45);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-6px);
+    transition: opacity .18s ease, transform .18s ease, visibility 0s linear .18s;
+}
+.header__currency .header__lang-content { left: auto; right: 0; min-width: 210px; }
+.header__lang.active .header__lang-content {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition: opacity .18s ease, transform .18s ease;
+}
+.header__lang-content a,
+.header__lang-content button.header__currency-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 10px;
+    font-size: 13px;
+    color: #fff;
+    transition: background-color .15s ease, color .15s ease;
+}
+.header__lang-content a:hover,
+.header__lang-content button.header__currency-item:hover {
+    background: rgba(255, 255, 255, .07);
+    color: #C5FF24;
+}
+.header__lang-content button.header__currency-item.is-active {
+    background: rgba(197, 255, 36, .1);
+    color: #C5FF24;
+}
+.header__lang-content button.header__currency-item.is-active:after {
+    content: '';
+    flex: 0 0 14px;
+    height: 14px;
+    margin-left: auto;
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M6.2 11.3 2.9 8l-1 1 4.3 4.3 8-8-1-1z'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M6.2 11.3 2.9 8l-1 1 4.3 4.3 8-8-1-1z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.header__lang-code { min-width: 22px; font-weight: 700; }
+.header__lang-title { font-weight: 400; color: #b9b9b9; }
+.header__lang-content a:hover .header__lang-title { color: #C5FF24; }
+.header__lang-content button.header__currency-item.is-active .header__currency-title { color: #e3f9a3; }
+
+/* мобільне меню: ті самі пігулки, списки відкриваються вгору */
+.header__menu-switch .header__switch { gap: 10px; }
+.header__menu-switch .header__lang-selected { min-height: 44px; font-size: 14px; padding: 0 12px 0 16px; }
+.header__menu-switch .header__lang-content,
+.header__menu-switch .header__currency .header__lang-content {
+    top: auto;
+    bottom: calc(100% + 8px);
+    left: 0;
+    right: auto;
+    margin-bottom: 0;
+    transform: translateY(6px);
+}
+.header__menu-switch .header__lang.active .header__lang-content { transform: none; }
+.header__menu-switch .header__lang-content a,
+.header__menu-switch .header__lang-content button.header__currency-item { min-height: 44px; padding: 0 12px; font-size: 14px; }
+@media (prefers-reduced-motion: reduce) {
+    .header__lang-content, .header__lang-selected, .header__lang-selected:after { transition: none; }
+}
+
+/* серце «в обране» на картці: фото товару лягало поверх і зрізало низ іконки — шар як у кнопки «в один клік» */
+.product__item-fav { z-index: 2; }
