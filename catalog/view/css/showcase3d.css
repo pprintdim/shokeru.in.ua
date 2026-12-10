@@ -11,7 +11,7 @@
     font-family: 'Montserrat', sans-serif;
     transition: background-color var(--sc3d-time) var(--sc3d-ease);
 }
-.sc3d__stage { position: relative; width: 100%; height: 100vh; height: 100svh; min-height: 600px; overflow: hidden; }
+.sc3d__stage { position: relative; width: 100%; height: 100vh; height: min(100svh, 920px); min-height: 600px; overflow: hidden; }
 
 /* зерно поверх усього */
 .sc3d__grain {
@@ -19,7 +19,7 @@
     inset: 0;
     z-index: 50;
     pointer-events: none;
-    opacity: .4;
+    opacity: .22;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.08'/%3E%3C/svg%3E");
     background-size: 200px 200px;
     background-repeat: repeat;
@@ -49,30 +49,27 @@
     display: flex;
     justify-content: center;
     margin: 0;
-    font-family: 'Oswald', 'Anton', sans-serif;
-    font-size: clamp(90px, 26vw, 380px);
-    font-weight: 700;
+    font-size: clamp(80px, 19vw, 300px);
+    font-weight: 900;
     line-height: 1;
-    letter-spacing: -.02em;
+    letter-spacing: -.03em;
     text-transform: uppercase;
     white-space: nowrap;
-    color: #fff;
+    color: transparent;
+    -webkit-text-stroke: 2px rgba(197, 255, 36, .32);
     pointer-events: none;
     -webkit-user-select: none;
     user-select: none;
 }
 
-.sc3d__brand {
+/* заголовок у форматі сайту (.title: біла строка + лаймова велика) */
+.sc3d__title {
     position: absolute;
-    top: 24px;
-    left: 32px;
+    top: 48px;
+    left: 96px;
     z-index: 60;
     margin: 0;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: .18em;
-    text-transform: uppercase;
-    opacity: .9;
+    pointer-events: none;
 }
 
 /* ---------- карусель ---------- */
@@ -109,7 +106,7 @@
     bottom: 4%;
     height: 84%;
     transform: translateX(-50%) scale(1);
-    filter: blur(0) drop-shadow(0 38px 46px rgba(0, 0, 0, .35));
+    filter: blur(0) drop-shadow(0 38px 46px rgba(0, 0, 0, .55));
     opacity: 1;
     pointer-events: auto;
     perspective: 900px;
@@ -134,20 +131,34 @@
     filter: blur(4px) drop-shadow(0 12px 16px rgba(0, 0, 0, .15));
     opacity: 1;
 }
+.sc3d-item.is-hidden {
+    z-index: 1;
+    left: 50%;
+    bottom: 20%;
+    height: 18%;
+    filter: blur(6px);
+    opacity: 0;
+}
+
+/* вирізані фото товарів — квадратні й лежать по діагоналі: ширший бокс, менша висота, ніж у вертикальних 3D-рендерів */
+.sc3d-item--photo { aspect-ratio: 1 / 1; }
+.sc3d-item--photo img { object-position: center bottom; }
+.sc3d-item--photo.is-center { bottom: 12%; height: 62%; }
+.sc3d-item--photo.is-left, .sc3d-item--photo.is-right { height: 24%; }
+.sc3d-item--photo.is-back { height: 18%; }
 
 /* ---------- текст і стрілки знизу ліворуч ---------- */
 .sc3d__info { position: absolute; left: 96px; bottom: 80px; z-index: 60; max-width: 340px; }
 .sc3d__name {
     margin: 0 0 6px;
     font-size: 22px;
-    font-weight: 800;
+    font-weight: 700;
     line-height: 1.2;
-    letter-spacing: .02em;
     text-transform: uppercase;
-    opacity: .95;
+    color: #fff;
 }
-.sc3d__price { margin: 0 0 12px; font-size: 16px; font-weight: 700; opacity: .95; }
-.sc3d__lead { margin: 0 0 20px; font-size: 14px; line-height: 1.6; opacity: .88; }
+.sc3d__price { margin: 0 0 12px; font-size: 24px; font-weight: 700; color: #C5FF24; }
+.sc3d__lead { margin: 0 0 24px; font-size: 14px; line-height: 1.6; color: #D2D2D2; }
 .sc3d__name, .sc3d__price, .sc3d__lead { transition: opacity .25s ease; }
 .sc3d.is-swapping .sc3d__name, .sc3d.is-swapping .sc3d__price, .sc3d.is-swapping .sc3d__lead { opacity: 0; }
 .sc3d__nav { display: flex; gap: 12px; }
@@ -155,42 +166,36 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 64px;
-    height: 64px;
+    width: 56px;
+    height: 50px;
     padding: 0;
-    border: 2px solid #fff;
-    border-radius: 50%;
-    background: transparent;
+    border: 1px solid #fff;
+    border-radius: 0;
+    background: rgba(255, 255, 255, .12);
     color: #fff;
     cursor: pointer;
-    transition: transform .15s ease, background-color .15s ease;
+    transition: background-color .2s ease, border-color .2s ease, color .2s ease;
 }
-.sc3d__btn:hover { transform: scale(1.08); background-color: rgba(255, 255, 255, .12); }
-.sc3d__btn:focus-visible { box-shadow: none; outline: 2px solid #fff; outline-offset: -2px; }
+.sc3d__btn svg { width: 22px; height: 22px; }
+.sc3d__btn:hover { border-color: #C5FF24; background-color: #C5FF24; color: #202222; }
+.sc3d__btn:focus-visible { box-shadow: none; border-color: #C5FF24; outline: 1px solid #C5FF24; outline-offset: -1px; }
 
-/* ---------- «Детальніше» знизу праворуч ---------- */
+/* ---------- «Детальніше» знизу праворуч — лаймова .btn сайту ---------- */
 .sc3d__more {
     position: absolute;
-    right: 40px;
+    right: 96px;
     bottom: 80px;
     z-index: 60;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-family: 'Oswald', 'Anton', sans-serif;
-    font-size: clamp(22px, 4vw, 56px);
-    font-weight: 600;
-    line-height: 1;
-    letter-spacing: -.01em;
+    padding: 16px 24px;
+    font-size: 16px;
+    font-weight: 700;
     text-transform: uppercase;
     text-decoration: none;
-    color: #fff;
-    opacity: .95;
-    transition: opacity .2s ease;
+    color: #202222;
 }
-.sc3d__more:hover { opacity: 1; color: #fff; }
-.sc3d__more svg { width: 32px; height: 32px; flex-shrink: 0; }
-.sc3d__more:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+.sc3d__more svg { width: 20px; height: 20px; flex-shrink: 0; }
+.sc3d__more:hover { color: #C5FF24; background-color: #202222; }
+.sc3d__more:focus-visible { box-shadow: none; outline: 1px solid #C5FF24; outline-offset: -1px; }
 
 @keyframes sc3d-float {
     0%, 100% { translate: 0 0; }
@@ -198,24 +203,31 @@
 }
 
 /* ---------- телефон ---------- */
+@media (max-width: 1023px) {
+    .sc3d__title, .sc3d__info { left: 32px; }
+    .sc3d__more { right: 32px; }
+}
+
 @media (max-width: 639px) {
     .sc3d__stage { min-height: 560px; }
-    .sc3d__brand { left: 16px; }
-    .sc3d__ghost { top: 14%; }
+    .sc3d__title { top: 24px; left: 16px; }
+    .sc3d__ghost { top: 22%; -webkit-text-stroke-width: 1px; }
     .sc3d__panel { bottom: 10vh; width: 120vw; }
     .sc3d-item.is-center { bottom: 26%; height: 56%; }
     .sc3d-item.is-left, .sc3d-item.is-right { bottom: 34%; height: 16%; }
     .sc3d-item.is-left { left: 14%; }
     .sc3d-item.is-right { left: 86%; }
     .sc3d-item.is-back { bottom: 36%; height: 13%; }
+    .sc3d-item--photo.is-center { bottom: 30%; height: 42%; }
+    .sc3d-item--photo.is-left, .sc3d-item--photo.is-right { height: 11%; }
+    .sc3d-item--photo.is-back { height: 9%; }
     .sc3d__info { left: 16px; right: 16px; bottom: 24px; max-width: none; }
     .sc3d__name { font-size: 16px; margin-bottom: 4px; }
-    .sc3d__price { margin-bottom: 12px; font-size: 14px; }
+    .sc3d__price { margin-bottom: 12px; font-size: 18px; }
     .sc3d__lead { display: none; }
     .sc3d__btn { width: 48px; height: 48px; }
-    .sc3d__btn svg { width: 22px; height: 22px; }
     /* справа внизу живе плаваюча кнопка дзвінка — посилання стає в рядок зі стрілками */
-    .sc3d__more { right: auto; left: 134px; bottom: 24px; height: 48px; font-size: 16px; }
+    .sc3d__more { right: auto; left: 132px; bottom: 24px; height: 48px; padding: 0 16px; font-size: 14px; }
     .sc3d__more svg { width: 18px; height: 18px; }
 }
 

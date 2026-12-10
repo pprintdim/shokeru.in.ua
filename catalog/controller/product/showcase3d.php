@@ -16,12 +16,22 @@ class ControllerProductShowcase3d extends Controller {
 		$theme = 'catalog/view/theme/shokeru/';
 		$v = function ($f) { return $f . '?v=' . (int)@filemtime(DIR_ROOT . $f); };
 
-		// ключ → товар, рендер і пара кольорів (фон сторінки, підкладка)
+		// ключ → товар, картинка і пара кольорів (фон, лаймова підкладка). 3D — рендери GLB (media/3d/show/*.webp),
+		// photo — вирізані фото товарів без фону (materials/images-cutout → photo-<id>.webp)
+		$g = '#202222';
 		$items = array(
-			'osa'     => array('product_id' => 69,  'img' => 'osa-928.webp', 'bg' => '#F4845F', 'panel' => '#F79B7F'),
-			'hyx10'   => array('product_id' => 162, 'img' => 'hy-x10.webp',  'bg' => '#6BBF7A', 'panel' => '#85CC92'),
-			'phazzer' => array('product_id' => 157, 'img' => 'phazzer.webp', 'bg' => '#E882B4', 'panel' => '#ED9DC4'),
-			'osa800'  => array('product_id' => 62,  'img' => 'osa-800.webp', 'bg' => '#6EB5FF', 'panel' => '#8DC4FF')
+			'osa'     => array('product_id' => 69,  'img' => 'osa-928.webp',   'bg' => $g,        'panel' => 'rgba(197, 255, 36, .26)'),
+			'p38'     => array('product_id' => 38,  'img' => 'photo-38.webp',  'bg' => '#1F2223', 'panel' => 'rgba(197, 255, 36, .2)', 'photo' => true),
+			'hyx10'   => array('product_id' => 162, 'img' => 'hy-x10.webp',    'bg' => '#1E2222', 'panel' => 'rgba(197, 255, 36, .2)'),
+			'p124'    => array('product_id' => 124, 'img' => 'photo-124.webp', 'bg' => '#222220', 'panel' => 'rgba(197, 255, 36, .22)', 'photo' => true),
+			'phazzer' => array('product_id' => 157, 'img' => 'phazzer.webp',   'bg' => '#222224', 'panel' => 'rgba(197, 255, 36, .24)'),
+			'p50'     => array('product_id' => 50,  'img' => 'photo-50.webp',  'bg' => $g,        'panel' => 'rgba(197, 255, 36, .22)', 'photo' => true),
+			'osa800'  => array('product_id' => 62,  'img' => 'osa-800.webp',   'bg' => '#1F2124', 'panel' => 'rgba(197, 255, 36, .18)'),
+			'p127'    => array('product_id' => 127, 'img' => 'photo-127.webp', 'bg' => '#222220', 'panel' => 'rgba(197, 255, 36, .24)', 'photo' => true),
+			'p32'     => array('product_id' => 32,  'img' => 'photo-32.webp',  'bg' => '#1E2222', 'panel' => 'rgba(197, 255, 36, .2)', 'photo' => true),
+			'p46'     => array('product_id' => 46,  'img' => 'photo-46.webp',  'bg' => '#1F2124', 'panel' => 'rgba(197, 255, 36, .22)', 'photo' => true),
+			'p30'     => array('product_id' => 30,  'img' => 'photo-30.webp',  'bg' => $g,        'panel' => 'rgba(197, 255, 36, .2)', 'photo' => true),
+			'p150'    => array('product_id' => 150, 'img' => 'photo-150.webp', 'bg' => '#222224', 'panel' => 'rgba(197, 255, 36, .24)', 'photo' => true)
 		);
 
 		$data['items'] = array();
@@ -36,18 +46,31 @@ class ControllerProductShowcase3d extends Controller {
 
 			$price = $this->currency->format($this->tax->calculate($product['special'] ? $product['special'] : $product['price'], $product['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']);
 
+			// короткий опис: свій рядок у мовному файлі, інакше перше речення з meta description / опису товару
+			$lead = $this->language->get($key . '_lead');
+
+			if ($lead === $key . '_lead') {
+				$lead = trim(strip_tags(html_entity_decode($product['meta_description'] ? $product['meta_description'] : $product['description'], ENT_QUOTES, 'UTF-8')));
+				$lead = preg_replace('/\s+/u', ' ', $lead);
+
+				if (utf8_strlen($lead) > 140) {
+					$lead = rtrim(utf8_substr($lead, 0, 137), " ,.;:-") . '…';
+				}
+			}
+
 			$data['items'][] = array(
 				'src'   => $v($file),
+				'photo' => !empty($item['photo']),
 				'bg'    => $item['bg'],
 				'panel' => $item['panel'],
 				'name'  => $product['name'],
-				'lead'  => $this->language->get($key . '_lead'),
+				'lead'  => $lead,
 				'price' => $price,
 				'href'  => $this->url->link('product/product', 'product_id=' . $item['product_id'])
 			);
 		}
 
-		foreach (array('heading_title', 'text_brand', 'text_ghost', 'text_more', 'text_prev', 'text_next') as $key) {
+		foreach (array('heading_title', 'text_title', 'text_title_accent', 'text_ghost', 'text_more', 'text_prev', 'text_next') as $key) {
 			$data[$key] = $this->language->get($key);
 		}
 

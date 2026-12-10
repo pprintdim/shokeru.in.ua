@@ -18,7 +18,7 @@
 	var active = 0;
 	var animating = false;
 
-	var ROLES = ['is-center', 'is-left', 'is-right', 'is-back'];
+	var ROLES = ['is-center', 'is-left', 'is-right', 'is-back', 'is-hidden'];
 
 	function roleOf(i) {
 		var d = (i - active + count) % count;
@@ -26,8 +26,10 @@
 		if (d === 0) return 'is-center';
 		if (d === 1) return 'is-right';
 		if (d === count - 1) return 'is-left';
+		if (d === 2) return 'is-back';
 
-		return 'is-back';
+		// решта товарів чекає за кадром — інакше 12 моделей злипаються в одну точку «позаду»
+		return 'is-hidden';
 	}
 
 	function render() {
