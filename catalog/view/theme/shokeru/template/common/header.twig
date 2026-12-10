@@ -120,9 +120,9 @@
                             </div>
                             <span class="header__box-line"></span>
                             {% if logged %}
-                                <a href="{{ account }}" class="header__account">{{ text_account }}</a>
+                                <a href="{{ account }}" class="header__account" title="{{ text_account|e('html_attr') }}"><span class="header__auth-text">{{ text_account }}</span></a>
                             {% else %}
-                                <button class="header__login">{{ text_login }}</button>
+                                <button class="header__login" title="{{ text_login|e('html_attr') }}"><span class="header__auth-text">{{ text_login }}</span></button>
                             {% endif %}
                             
                             <button type="button" class="header__open menu-open" aria-label="{{ text_open_menu|e('html_attr') }}" aria-expanded="false" aria-controls="site-menu" aria-haspopup="dialog">

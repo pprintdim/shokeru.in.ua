@@ -1046,3 +1046,26 @@ button.header__lang-selected {
     main.main { margin-top: 76px; }
 }
 .header__search-input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+
+/* ---------- шапка 1000–1439px: усе в один рядок без переповнення (2026-12-10) ----------
+   Лого не стискається; відступи між іконками 16px; «Авторизація» на 1000–1439 — лише іконкою (текст для скрінрідера лишається);
+   на 1000–1279 перемикачі мови й валюти живуть у бургер-меню (там уже є .header__switch). */
+@media (min-width: 1000px) {
+    .header__logo { flex-shrink: 0; }
+    .header__inner { gap: 32px; }
+    .header__content { max-width: none; flex: 1 1 auto; min-width: 0; }
+    .header__top { gap: 20px; }
+    .header__box { gap: 16px; }
+    .header__user { gap: 16px; }
+    .header__cart { margin-left: 8px; }
+}
+@media (min-width: 1000px) and (max-width: 1439px) {
+    .header__box .header__login, .header__box .header__account { gap: 0; min-width: 40px; min-height: 40px; justify-content: center; }
+    .header__box .header__auth-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+}
+@media (min-width: 1000px) and (max-width: 1279px) {
+    .header__logo, .header__logo img { max-width: 170px; }
+    .header__top-menu ul { gap: 20px; }
+    .header__box .header__switch { display: none; }
+    .header__box-line:first-of-type { display: none; }
+}
