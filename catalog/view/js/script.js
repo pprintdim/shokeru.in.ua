@@ -215,10 +215,78 @@ function handleResize() {
 handleResize();
 window.addEventListener('resize', handleResize);
 
-/* Блокування прокрутки сторінки, поки відкрите меню-бургер або попап входу (клас sk-lock на <html>, стилі в features.css) */
+/* Блок прокрутки сторінки під БУДЬ-ЯКИМ попапом / шухлядою / оверлеєм (2026-12-10, правило групи).
+   Не чіпляємось за кожен обробник відкриття/закриття: MutationObserver бачить зміну класу чи [hidden] і перераховує стан
+   (мікрозадача — до перемальовки, тож без кадру «стрибка»). Стан = «чи відкрито хоч щось зі списку OPEN» + ручні ключі
+   window.skScrollLock.lock(key)/unlock(key) — тож вкладені попапи (умови поверх входу, вхід поверх меню) не знімають блок
+   передчасно. html.is-locked: overflow hidden на html і body, overscroll-behavior none; html.is-locked--gutter резервує
+   місце смуги прокрутки (scrollbar-gutter: stable), щоб сторінка не з'їжджала. Стилі — features.css, блок 2026-12-10. */
+(function () {
+    var root = document.documentElement;
+    // [селектор відкритого стану, media-умова або null]
+    var OPEN = [
+        ['.header__menu.active', null],                       // бургер-меню
+        ['.userPopup.active', null],                          // вхід / OTP
+        ['.busket.active', null],                             // шухляда кошика
+        ['html.is-search-open', '(min-width: 1000px)'],       // пошук попапом (на телефоні — поле в шапці)
+        ['body.search-open', null],                           // підказки пошуку з затемненням
+        ['html.quick-open', null], ['.qo-modal.is-open', null], // «Купити в один клік»
+        ['.plb.active', null],                                // лайтбокс галереї товару
+        ['.shop__filters.active', '(max-width: 767px)'],      // шторка фільтрів (на ПК — панель у потоці)
+        ['.sk-info-modal.is-open', null],                     // умови / політика поверх попапа
+        ['.aboutModal:not([hidden])', null],                  // /o-nas — повний опис
+        ['.userData.active', null]                            // кабінет: зміна телефону / пароля / пошти
+    ];
+    var mqs = {};
+    var manual = {};
+    // ширина класичної смуги прокрутки платформи (0 — overlay-скролбари macOS/iOS/Android): міряємо пробником,
+    // бо на момент блоку власний клас попапа (sk-lock, quick-open, welcome-lock…) уже міг сховати смугу сторінки
+    var sbw = 0;
+    function measure() {
+        var probe = document.createElement('div');
+        probe.style.cssText = 'position:absolute;top:-9999px;width:100px;height:100px;overflow:scroll;visibility:hidden';
+        document.body.appendChild(probe);
+        sbw = probe.offsetWidth - probe.clientWidth;
+        probe.remove();
+    }
+
+    function isOpen() {
+        for (var k in manual) { if (manual[k] > 0) return true; }
+        for (var i = 0; i < OPEN.length; i++) {
+            var m = OPEN[i][1];
+            if (m && !(mqs[m] || (mqs[m] = window.matchMedia(m))).matches) continue;
+            if (document.querySelector(OPEN[i][0])) return true;
+        }
+        return false;
+    }
+    function sync() {
+        var locked = isOpen();
+        var was = root.classList.contains('is-locked');
+        if (locked === was) return;
+        if (locked) {
+            // резерв потрібен, лише коли смуга класична і сторінка справді прокручується
+            root.classList.toggle('is-locked--gutter', sbw > 0 && root.scrollHeight > window.innerHeight);
+            root.classList.add('is-locked');
+        } else {
+            root.classList.remove('is-locked', 'is-locked--gutter');
+        }
+    }
+    window.skScrollLock = {
+        lock: function (key) { key = key || 'manual'; manual[key] = (manual[key] || 0) + 1; sync(); },
+        unlock: function (key) { key = key || 'manual'; if (manual[key] > 0) manual[key]--; sync(); },
+        sync: sync
+    };
+    measure();
+    new MutationObserver(sync).observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+    window.addEventListener('resize', sync);
+    sync();
+})();
+
+/* Блокування прокрутки, поки відкрите меню-бургер або попап входу (клас sk-lock на <html>, стилі в features.css); загальний блок — skScrollLock вище */
 function syncScrollLock() {
     var locked = !!document.querySelector('.header__menu.active, .userPopup.active');
     document.documentElement.classList.toggle('sk-lock', locked);
+    if (window.skScrollLock) window.skScrollLock.sync();
 }
 window.shokeruSyncLock = syncScrollLock;
 

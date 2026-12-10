@@ -1200,3 +1200,100 @@ button.header__lang-selected {
     .prod__buttons { grid-template-columns: minmax(0, 1fr) 48px 48px; }
     .prod__buttons .prod__fav, .prod__buttons .prod__compare { width: 48px; height: 48px; }
 }
+
+/* ======================================================================================================================
+   2026-12-10 — правило групи: блок прокрутки під попапами + ОДИН контур на фокусі й ховері
+   ====================================================================================================================== */
+
+/* ---------- блок прокрутки: html.is-locked ставить window.skScrollLock (script.js), поки відкрито будь-який попап,
+   шухляду чи оверлей. Резерв під смугу прокрутки (is-locked--gutter) — щоб сторінка під попапом не з'їжджала вбік. */
+html.is-locked, html.is-locked body { overflow: hidden !important; overscroll-behavior: none; }
+html.is-locked--gutter { scrollbar-gutter: stable; }
+/* вміст попапів гортається сам і не «протікає» прокруткою на сторінку */
+.header__menu, .userPopup, .busket__inner, .qo-modal__panel, .sk-info-modal__body, .aboutModal__dialog, .userData,
+.shop__filters, .smart-search__dropdown, .header__search-wrap, .plb { overscroll-behavior: contain; }
+
+/* ---------- ОДИН контур: рамка лише міняє колір, обвідка лягає точно на неї (outline 1px, offset -1px), без кільця-тіні.
+   Колір — за поверхнею: на світлих #202222 (лайм на білому не читається), на темних секціях — лайм,
+   на лаймових кнопках у темних секціях — білий (лайм злився б із заливкою), на чорних кнопках — лайм.
+   Кнопки з темною рамкою на світлому: колір рамки й так #202222, тож обвідка 2px з offset -2px — рамка просто
+   потовщується (той самий один контур, інакше фокус не видно). */
+
+/* «*:is(» замість « :is(» — мініфікатор assetMin прибирає пробіл перед «:», і « :is(» злипся б із попереднім селектором */
+
+/* поля, селекти, текстові області */
+html input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):focus,
+html textarea:focus,
+html select:focus-visible {
+    border-color: #202222;
+    outline: 1px solid #202222;
+    outline-offset: -1px;
+}
+/* глобальне select/textarea:focus-visible малює ще й кільце 4px — прибираємо (у полів введення власних тіней-кілець нема) */
+html textarea:focus, html select:focus-visible { box-shadow: none; }
+html *:is(.header, .header__menu, .header__search-wrap, .userPopup, .hero, .s3d, .safemode, .reviews, .about, .aboutHero, .aboutus, .weworks, .faq, .feedback, .sertificate, .footer, .kk-scope, .qo-modal, .sc3d) *:is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]), textarea):focus,
+html *:is(.header, .header__menu, .header__search-wrap, .userPopup, .hero, .s3d, .safemode, .reviews, .about, .aboutHero, .aboutus, .weworks, .faq, .feedback, .sertificate, .footer, .kk-scope, .qo-modal, .sc3d) select:focus-visible {
+    border-color: #C5FF24;
+    outline-color: #C5FF24;
+}
+/* кільця-тіні навколо рамки (контакти: 4px лайм 15%; оформлення: 3px лайм) */
+html .kk-form__input:focus, html .kk-form__textarea:focus, html .co .co-input:focus { box-shadow: none; }
+
+/* кнопки з рамкою, стрілки слайдерів, чипи, перемикачі. [class] піднімає специфічність над глобальним
+   [tabindex]:not([tabindex="-1"]):focus-visible (0,3,0), що малює подвійне кільце */
+html *:is(.btn, .btn-3, .btn-4, .btn-5, .slider-btn-prev, .slider-btn-next, .header__lang-selected, .s3d__act, .s3d__tab,
+    .reviews__arrow, .product__item-compare, .prod__fav, .prod__compare, .faq__item-title, .bl-chip, .aboutus__box-btn,
+    .busket__btn, .skbar__btn, .sc3d__btn, .sc3d__cart, .sk-fab__btn)[class]:focus-visible {
+    border-color: #202222;
+    box-shadow: none;
+    outline: 2px solid #202222;
+    outline-offset: -2px;
+}
+html *:is(.header, .header__menu, .userPopup, .hero, .s3d, .safemode, .reviews, .about, .aboutHero, .aboutus, .weworks, .faq, .feedback, .sertificate, .footer, .kk-scope, .qo-modal, .sc3d)
+    *:is(.btn, .btn-3, .btn-4, .btn-5, .slider-btn-prev, .slider-btn-next, .header__lang-selected, .s3d__act, .s3d__tab,
+    .reviews__arrow, .faq__item-title, .aboutus__box-btn, .sc3d__btn, .sc3d__cart)[class]:focus-visible,
+html .btn-4[class]:focus-visible,
+html .bl-chip[class]:not(.is-active):focus-visible {
+    border-color: #C5FF24;
+    outline-color: #C5FF24;
+    outline-width: 1px;
+    outline-offset: -1px;
+}
+html *:is(.header, .header__menu, .userPopup, .hero, .s3d, .safemode, .reviews, .about, .aboutHero, .aboutus, .weworks, .faq, .feedback, .sertificate, .footer, .kk-scope, .qo-modal, .sc3d) .btn[class]:focus-visible {
+    border-color: #fff;
+    outline-color: #fff;
+}
+/* плаваюча кнопка дзвінка: у фокусі заливка темніє — контур лаймом, власна тінь-підкладка (не кільце) лишається */
+html .sk-fab__btn[class]:focus-visible { border-color: #C5FF24; outline: 1px solid #C5FF24; outline-offset: -1px; box-shadow: 0 10px 30px rgba(0, 0, 0, .35); }
+/* активна вкладка 3D-вітрини: лайм-рамка + тінь 1px поруч = подвійна лінія; лишаємо рамку й підсвітку фону */
+.s3d__tab.is-active, .s3d__tab.is-active:hover { box-shadow: none; }
+
+/* крапки слайдерів (фокусовані role=button): замість кільця — заливка лаймом і контур по рамці */
+html .swiper-pagination-bullet[class]:focus-visible {
+    background-color: #C5FF24;
+    box-shadow: none;
+    outline: 1px solid #202222;
+    outline-offset: -1px;
+}
+
+/* лічильник кількості: рамка на обгортці, кнопки −/+ і поле всередині — без власних обвідок, інакше дві рамки одна в одній.
+   Фокус показує обгортка (контур по рамці), а кнопку в фокусі — лаймова підкладка */
+html *:is(.prod__about-quantity, .cart__item-quantity, .busket__qty) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):focus,
+html *:is(.prod__about-quantity, .cart__item-quantity, .busket__qty) button:focus-visible {
+    outline: none;
+    box-shadow: none;
+}
+html *:is(.prod__about-quantity, .cart__item-quantity, .busket__qty):has(:focus-visible) {
+    border-color: #202222;
+    outline: 2px solid #202222;
+    outline-offset: -2px;
+}
+html *:is(.prod__about-quantity, .cart__item-quantity, .busket__qty) button:focus-visible { background-color: #C5FF24; }
+
+/* картки вибору в оформленні: кільце 3px навколо квадрата з рамкою — прибираємо, фокус показує сама картка */
+html .co .co-choice input:focus-visible + span::before { box-shadow: none; outline: none; }
+html .co .co-choice:has(input:focus-visible) {
+    border-color: #202222;
+    outline: 1px solid #202222;
+    outline-offset: -1px;
+}
