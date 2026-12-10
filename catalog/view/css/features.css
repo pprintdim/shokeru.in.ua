@@ -1090,3 +1090,70 @@ button.header__lang-selected {
 /* картка товару: фото займало бокс на 100%, а на ховері scale(1.07) + overflow:hidden зрізали краї знімка.
    Лишаємо запас — 92% боксу, збільшене фото (≈98%) вміщується повністю (2026-12-10) */
 .product__item-image img { max-width: 92%; max-height: 92%; }
+
+/* ------------------------------------------------------------------ сторінка товару: права колонка (2026-12-10)
+   Було: ціна / наявність / лічильник розкидані space-between по всій ширині, «Додати в кошик» 328px, а сердечко й терези
+   висіли з дірками по 58px; «Купити в один клік» — 402px, не в лінію з рештою. Тепер: ціна з бейджем наявності поруч,
+   лічильник праворуч; кнопки — одна сітка «кошик | ♡ | ⚖» на всю ширину колонки, «в один клік» під ними на ту саму ширину. */
+.prod__about {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    margin-top: 28px;
+}
+.prod__about-price { grid-area: price; width: auto; font-size: 32px; line-height: 1; white-space: nowrap; }
+.prod__about-price span { font-size: 16px; color: #8A909B; }
+.prod__about-avaliable,
+.prod__about-avaliable[data-product-avaliable="yes"],
+.prod__about-avaliable[data-product-avaliable="no"] {
+    grid-area: stock;
+    order: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    justify-self: start;
+    padding: 4px 10px 4px 8px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    background: rgba(0, 200, 20, .1);
+    color: #0B7A1A;
+}
+.prod__about-avaliable::before {
+    content: "";
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+    flex: none;
+}
+.prod__about-avaliable[data-product-avaliable="no"] { background: rgba(228, 28, 28, .1); color: #B3261E; }
+.prod__about-quantity { grid-area: qty; margin-left: auto; }
+
+.prod__buttons {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 50px 50px;
+    gap: 12px;
+    margin-top: 28px;
+}
+.prod__buttons .prod__add { max-width: none; width: 100%; }
+.prod__buttons .prod__fav,
+.prod__buttons .prod__compare { width: 50px; min-width: 0; }
+.prod__buttons .prod__quick,
+.prod__buttons .prod__incart { grid-column: 1 / -1; max-width: none; width: 100%; margin-top: 0; }
+.prod__buttons .prod__incart { margin-top: -2px; }
+.prod__top-made strong { font-weight: 600; }
+.prod__start .prod__quick { max-width: none; width: 100%; }
+
+@media (max-width: 767px) {
+    .prod__about { margin-top: 18px; }
+    .prod__about-price { font-size: 26px; }
+    .prod__about-price span { font-size: 14px; }
+    .prod__buttons { margin-top: 24px; gap: 10px; }
+}
+@media (max-width: 479px) {
+    .prod__about { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "price qty" "stock qty"; gap: 8px 12px; }
+    .prod__buttons { grid-template-columns: minmax(0, 1fr) 48px 48px; }
+    .prod__buttons .prod__fav, .prod__buttons .prod__compare { width: 48px; height: 48px; }
+}

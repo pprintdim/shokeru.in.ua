@@ -61,7 +61,7 @@
                                 <div class="prod__top-info">
                                     <p class="prod__top-name">{{ text_product_label }}</p>
                                     <h1 class="prod__top-title">{{ heading_title }}</h1>
-                                    <p class="prod__top-made">{{ text_manufacturer }}: <strong>{{ manufacturer }}</strong> </p>
+                                    {% if manufacturer %}<p class="prod__top-made">{{ text_manufacturer }} <strong>{{ manufacturer }}</strong></p>{% endif %}
                                 </div>
                                 <div class="prod__top-icon">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="118" height="70" viewBox="0 0 118 70" fill="none">
