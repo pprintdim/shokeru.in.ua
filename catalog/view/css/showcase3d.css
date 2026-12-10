@@ -214,8 +214,9 @@
     .sc3d__lead { display: none; }
     .sc3d__btn { width: 48px; height: 48px; }
     .sc3d__btn svg { width: 22px; height: 22px; }
-    .sc3d__more { right: 16px; bottom: 24px; font-size: 20px; }
-    .sc3d__more svg { width: 20px; height: 20px; }
+    /* справа внизу живе плаваюча кнопка дзвінка — посилання стає в рядок зі стрілками */
+    .sc3d__more { right: auto; left: 134px; bottom: 24px; height: 48px; font-size: 16px; }
+    .sc3d__more svg { width: 18px; height: 18px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

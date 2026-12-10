@@ -968,3 +968,15 @@ button.header__lang-selected {
 
 /* серце «в обране» на картці: фото товару лягало поверх і зрізало низ іконки — шар як у кнопки «в один клік» */
 .product__item-fav { z-index: 2; }
+
+/* шапка на телефоні: лого 128px не влазило в свій бокс і лягало на сердечко — не стискаємо лого, підтискаємо іконки (2026-12-10) */
+@media (max-width: 479px) {
+    .header__logo { flex-shrink: 0; }
+    .header__box { gap: 6px; }
+    .header__box-line { display: none; }
+    .header__user { gap: 0; }
+}
+@media (max-width: 379px) {
+    .header__logo { max-width: 104px; }
+    .header__logo img { width: 104px; }
+}
