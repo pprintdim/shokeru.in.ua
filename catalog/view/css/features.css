@@ -443,6 +443,109 @@ html.quick-open { overflow: hidden; }
     .qo-modal__title { font-size: 22px; }
 }
 
+/* ------------------------------------------------------------------ режим розробки (config_dev_mode): попап після замовлення
+   (common/footer.twig [data-dev-notice], js/script.js skDevNotice) і рядок у підфутері .footer__devnote */
+.sk-devnote {
+    position: fixed;
+    inset: 0;
+    z-index: 460;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    opacity: 0;
+    transition: opacity .25s ease;
+}
+.sk-devnote[hidden] { display: none; }
+.sk-devnote.is-open { opacity: 1; }
+.sk-devnote__backdrop { position: absolute; inset: 0; background: rgba(8, 8, 8, .72); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.sk-devnote__panel {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 16px;
+    width: 100%;
+    max-width: 480px;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 40px 32px 28px;
+    background: #1F2121;
+    color: #fff;
+    text-align: center;
+    border-top: 3px solid #C5FF24;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .55);
+    font-family: 'Montserrat', sans-serif;
+    transform: translateY(14px);
+    transition: transform .25s ease;
+}
+.sk-devnote.is-open .sk-devnote__panel { transform: none; }
+.sk-devnote__close {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    color: #d2d2d2;
+}
+.sk-devnote__close:hover { color: #C5FF24; }
+.sk-devnote__icon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: rgba(197, 255, 36, .16); color: #C5FF24; }
+.sk-devnote__title { margin: 0; font-size: 24px; font-weight: 800; line-height: 1.2; text-transform: uppercase; }
+.sk-devnote__text { margin: 0; font-size: 15px; line-height: 1.6; color: #d2d2d2; }
+.sk-devnote__phone {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 0 20px;
+    border: 1px solid rgba(197, 255, 36, .45);
+    color: #C5FF24;
+    font-size: 18px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: border-color .2s, background-color .2s;
+}
+.sk-devnote__phone:hover { border-color: #C5FF24; background: rgba(197, 255, 36, .08); color: #C5FF24; }
+.sk-devnote__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 50px;
+    margin-top: 4px;
+    padding: 0 24px;
+    background: #C5FF24;
+    border: 1px solid #C5FF24;
+    color: #202222;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background-color .2s, border-color .2s;
+}
+.sk-devnote__btn:hover { background: #fff; border-color: #fff; color: #202222; }
+/* ОДИН контур: рамка міняє колір, обвідка лягає точно на неї, без кільця-тіні глобального :focus-visible */
+html .sk-devnote__btn:focus-visible { border-color: #fff; outline: 1px solid #fff; outline-offset: -1px; box-shadow: none; }
+html .sk-devnote__phone:focus-visible { border-color: #C5FF24; outline: 1px solid #C5FF24; outline-offset: -1px; box-shadow: none; }
+html .sk-devnote__close:focus-visible { color: #C5FF24; outline: 1px solid #C5FF24; outline-offset: -1px; box-shadow: none; }
+@media (max-width: 479px) {
+    .sk-devnote__panel { gap: 14px; padding: 36px 18px 22px; }
+    .sk-devnote__title { font-size: 20px; }
+    .sk-devnote__phone { font-size: 17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .sk-devnote, .sk-devnote__panel { transition: none; }
+}
+.footer__devnote { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .08); font-size: 13px; line-height: 1.5; color: #b5b9bf; }
+
 /* кнопка «Купити в один клік» на картці та сторінці товару */
 .quick-btn { gap: 8px; }
 .quick-btn svg { flex: 0 0 auto; color: #C5FF24; }

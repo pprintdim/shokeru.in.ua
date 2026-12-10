@@ -235,7 +235,8 @@ window.addEventListener('resize', handleResize);
         ['.shop__filters.active', '(max-width: 767px)'],      // шторка фільтрів (на ПК — панель у потоці)
         ['.sk-info-modal.is-open', null],                     // умови / політика поверх попапа
         ['.aboutModal:not([hidden])', null],                  // /o-nas — повний опис
-        ['.userData.active', null]                            // кабінет: зміна телефону / пароля / пошти
+        ['.userData.active', null],                           // кабінет: зміна телефону / пароля / пошти
+        ['.sk-devnote:not([hidden])', null]                   // режим розробки: попап після замовлення
     ];
     var mqs = {};
     var manual = {};
@@ -280,6 +281,82 @@ window.addEventListener('resize', handleResize);
     new MutationObserver(sync).observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden'] });
     window.addEventListener('resize', sync);
     sync();
+})();
+
+/* Режим розробки (Налаштування → Сервер, config_dev_mode): попап «замовлення збережене, сайт у тестовому режимі».
+   Розмітка — common/footer.twig ([data-dev-notice], лише коли режим увімкнено). Відкривається сам на checkout/success
+   ([data-dev-notice-auto]) і з js/quick.js після успішного «Купити в один клік» — window.skDevNotice.open().
+   Esc і клік по фону закривають, фокус — на кнопку «Зрозуміло», Tab крутиться всередині, після закриття фокус повертається. */
+(function () {
+    var modal = document.querySelector('[data-dev-notice]');
+    if (!modal) return;
+
+    var panel = modal.querySelector('.sk-devnote__panel');
+    var okBtn = modal.querySelector('[data-dev-notice-ok]');
+    var lastFocused = null;
+    var closeTimer = 0;
+
+    function isOpen() { return !modal.hidden; }
+
+    function open() {
+        window.clearTimeout(closeTimer);
+        if (!isOpen()) lastFocused = document.activeElement;
+        modal.hidden = false;
+        requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+                modal.classList.add('is-open');
+                if (okBtn) okBtn.focus();
+            });
+        });
+    }
+
+    function close() {
+        if (!isOpen()) return;
+        modal.classList.remove('is-open');
+        closeTimer = window.setTimeout(function () {
+            modal.hidden = true;
+            if (lastFocused && typeof lastFocused.focus === 'function' && document.contains(lastFocused)) {
+                lastFocused.focus();
+            }
+            lastFocused = null;
+        }, 250);
+    }
+
+    Array.prototype.forEach.call(modal.querySelectorAll('[data-dev-notice-close]'), function (el) {
+        el.addEventListener('click', close);
+    });
+
+    document.addEventListener('keydown', function (event) {
+        if (!isOpen() || !modal.classList.contains('is-open')) return;
+
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            close();
+            return;
+        }
+
+        if (event.key === 'Tab') {
+            var items = Array.prototype.filter.call(panel.querySelectorAll('a[href], button'), function (el) {
+                return !el.disabled && el.offsetParent !== null;
+            });
+            if (!items.length) return;
+            var first = items[0];
+            var last = items[items.length - 1];
+
+            if (event.shiftKey && (document.activeElement === first || !panel.contains(document.activeElement))) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && (document.activeElement === last || !panel.contains(document.activeElement))) {
+                event.preventDefault();
+                first.focus();
+            }
+        }
+    });
+
+    window.skDevNotice = { open: open, close: close, isOpen: isOpen };
+
+    if (document.querySelector('[data-dev-notice-auto]')) open();
 })();
 
 /* Блокування прокрутки, поки відкрите меню-бургер або попап входу (клас sk-lock на <html>, стилі в features.css); загальний блок — skScrollLock вище */

@@ -194,6 +194,14 @@
       if (json.success) {
         // a lead for GA4 / Ads when the tag is on the page
         if (typeof window.gtag === 'function') window.gtag('event', 'generate_lead', { form: 'quick_order' });
+        // режим розробки: замість екрана «дякуємо» — попап про тестовий режим (script.js skDevNotice),
+        // відкриваємо після закриття цього попапа, щоб повернення фокуса не перебило фокус на «Зрозуміло»
+        if (window.skDevNotice) {
+          toast(json.message, 'success');
+          close();
+          window.setTimeout(window.skDevNotice.open, 280);
+          return;
+        }
         setStep('done');
         toast(json.message, 'success');
         window.setTimeout(function () { stepDone.querySelector('button').focus(); }, 30);

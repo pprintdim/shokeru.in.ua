@@ -1087,6 +1087,21 @@ class ControllerSettingSetting extends Controller {
 			}
 		}
 
+		// Режим розробки: попап після замовлення + рядок у футері (порожні тексти — дефолтні з мовних файлів вітрини)
+		if (isset($this->request->post['config_dev_mode'])) {
+			$data['config_dev_mode'] = $this->request->post['config_dev_mode'];
+		} else {
+			$data['config_dev_mode'] = $this->config->get('config_dev_mode');
+		}
+
+		foreach (array('config_dev_popup_text', 'config_dev_footer_text') as $dev_key) {
+			$dev_value = isset($this->request->post[$dev_key]) ? $this->request->post[$dev_key] : $this->config->get($dev_key);
+
+			foreach ($data['languages'] as $language) {
+				$data[$dev_key][$language['language_id']] = (is_array($dev_value) && isset($dev_value[$language['language_id']])) ? $dev_value[$language['language_id']] : '';
+			}
+		}
+
 		if (isset($this->request->post['config_password'])) {
 			$data['config_password'] = $this->request->post['config_password'];
 		} else {

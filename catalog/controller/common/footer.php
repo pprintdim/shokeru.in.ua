@@ -109,6 +109,24 @@ class ControllerCommonFooter extends Controller {
 		    $language_id
 		);
 
+		// Режим розробки (Налаштування → Сервер): попап після замовлення (js/script.js skDevNotice) + рядок у футері.
+		// Порожній текст у налаштуваннях — дефолтний з мовного файлу; вимкнено — нічого не рендериться
+		$data['dev_mode'] = (bool)$this->config->get('config_dev_mode');
+
+		if ($data['dev_mode']) {
+			$dev_text = function ($key, $default) use ($language_id) {
+				$value = $this->config->get($key);
+				$value = is_array($value) && isset($value[$language_id]) ? trim(html_entity_decode((string)$value[$language_id], ENT_QUOTES, 'UTF-8')) : '';
+
+				return nl2br(htmlspecialchars($value !== '' ? $value : $default, ENT_QUOTES, 'UTF-8'));
+			};
+
+			$data['dev_popup_text'] = $dev_text('config_dev_popup_text', $this->language->get('text_dev_popup'));
+			$data['dev_footer_text'] = $dev_text('config_dev_footer_text', $this->language->get('text_dev_footer'));
+			$dev_phone = trim((string)$this->config->get('config_telephone'));
+			$data['dev_phone'] = $dev_phone !== '' ? array('href' => 'tel:' . preg_replace('/[^\d+]/', '', $dev_phone), 'label' => $dev_phone) : array();
+		}
+
 
 
 		// Whos Online

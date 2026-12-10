@@ -146,6 +146,9 @@ class ControllerCheckoutSuccess extends Controller {
 
 		$data['continue'] = $this->url->link('common/home');
 
+		// режим розробки: попап «замовлення збережене, сайт у тестовому режимі» (розмітка й тексти — common/footer)
+		$data['dev_notice'] = $this->config->get('config_dev_mode') && $data['order_id'];
+
 		$data['column_left'] = $this->load->controller('common/column_left');
 		$data['column_right'] = $this->load->controller('common/column_right');
 		$data['content_top'] = $this->load->controller('common/content_top');

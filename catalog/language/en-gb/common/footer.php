@@ -21,3 +21,10 @@ $_['text_fab_top'] = 'Back to top';
 $_['text_fab_call'] = 'Call us';
 
 $_['text_legal'] = 'Legal information';
+
+// Development mode (Settings → Server): popup after an order + footer line
+$_['text_dev_title'] = 'Thank you for your order!';
+$_['text_dev_popup'] = 'Your order has been saved — there is no need to place it again. The site is currently running in test mode while we finish it, so a manager may contact you a little later than usual. Thank you for your patience — every order is being processed. If it is urgent, call us:';
+$_['text_dev_footer'] = 'The site is running in test mode — minor inaccuracies are possible, and a manager\'s reply may sometimes be delayed.';
+$_['text_dev_close'] = 'Close';
+$_['button_dev_ok'] = 'Got it';

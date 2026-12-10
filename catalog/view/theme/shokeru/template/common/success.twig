@@ -92,6 +92,7 @@
             </div>
         </div>
     </section>
+{% if dev_notice is defined and dev_notice %}<div data-dev-notice-auto hidden></div>{% endif %}
 {% if ga4_purchase is defined and ga4_purchase %}
 <script>
 window.dataLayer = window.dataLayer || [];

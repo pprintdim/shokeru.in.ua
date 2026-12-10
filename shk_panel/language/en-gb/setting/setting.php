@@ -228,3 +228,12 @@ $_['entry_quick_order_email'] = 'E-Mail for one-click orders';
 $_['help_quick_order_email'] = 'Where to send requests from the "Buy in one click" popup. Empty — the store e-mail is used.';
 $_['entry_noindex'] = 'Hide site from search engines (noindex)';
 $_['help_noindex'] = 'While enabled every storefront page gets a robots noindex, nofollow meta tag and X-Robots-Tag header. Turn off at launch.';
+
+// Development mode (popup after an order + footer line)
+$_['entry_dev_mode'] = 'Development mode (popup after an order + footer line)';
+$_['help_dev_mode'] = 'While enabled, a popup saying the site runs in test mode is shown after checkout and after "Buy in one click", plus a notice line in the footer. Orders are created as usual.';
+$_['entry_dev_popup_text'] = 'Popup text after an order';
+$_['help_dev_popup_text'] = 'Leave empty for the default text. The store phone is added below the text automatically.';
+$_['entry_dev_footer_text'] = 'Footer line';
+$_['help_dev_footer_text'] = 'Leave empty for the default text.';
+$_['placeholder_dev_text'] = 'Empty — default text';
