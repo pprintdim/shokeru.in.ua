@@ -189,11 +189,8 @@ class ControllerProductShop extends Controller {
         // ======================
         // SEO
         // ======================
-        if ($page == 1) {
-            $this->document->addLink($this->url->link('product/shop'), 'canonical');
-        } else {
-            $this->document->addLink($this->url->link('product/shop', 'page=' . $page), 'canonical');
-        }
+        // canonical — завжди чистий /shop: сторінки 2+, фільтри й сортування — його варіанти з «noindex, follow»
+        $this->document->addLink($this->url->link('product/shop'), 'canonical');
 
         if ($page > 1) {
             $this->document->addLink($this->url->link('product/shop', ($page - 2 ? 'page=' . ($page - 1) : '')), 'prev');

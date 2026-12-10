@@ -1,4 +1,9 @@
 <?php
+/**
+ * Карта сайту: лише сторінки, відкриті для індексації (див. common/header::getRobots).
+ * Товари (і карта їхніх картинок) — тільки коли config_index_products = 1; виробники, акції й новинки
+ * закриті noindex, тому в карті їх нема.
+ */
 class ControllerExtensionFeedGoogleSitemap extends Controller {
 
 	private function xmlText($str) {
@@ -14,11 +19,19 @@ class ControllerExtensionFeedGoogleSitemap extends Controller {
 		return htmlspecialchars($url, ENT_XML1, 'UTF-8');
 	}
 
+	// у карті — лише https-адреси, незалежно від того, яким протоколом її запросили
 	private function baseUrl() {
-		$server = !empty($this->request->server['HTTPS'])
-			? $this->config->get('config_ssl')
-			: $this->config->get('config_url');
+		$server = $this->config->get('config_ssl') ?: (defined('HTTPS_SERVER') ? HTTPS_SERVER : '') ?: $this->config->get('config_url');
 		return rtrim($server, '/');
+	}
+
+	// товари закриті noindex, поки config_index_products не увімкнений (common/header::getRobots)
+	private function productsIndexable() {
+		return (bool)$this->config->get('config_index_products');
+	}
+
+	private function emptyUrlset() {
+		return '<?xml version="1.0" encoding="UTF-8"?>' . $this->openUrlset() . "\n</urlset>";
 	}
 
 	public function index() {
@@ -39,7 +52,7 @@ class ControllerExtensionFeedGoogleSitemap extends Controller {
 
 		switch ($type) {
 			case 'products':
-				$output = $this->sitemapProducts();
+				$output = $this->productsIndexable() ? $this->sitemapProducts() : $this->emptyUrlset();
 				break;
 			case 'pages':
 				$output = $this->sitemapPages();
@@ -51,10 +64,12 @@ class ControllerExtensionFeedGoogleSitemap extends Controller {
 				$output = $this->sitemapPosts();
 				break;
 			case 'brands':
-				$output = $this->sitemapBrands();
+				// сторінки виробників — noindex: порожній набір, розділ лишається лише для старих посилань
+				$output = $this->emptyUrlset();
 				break;
 			case 'images':
-				$output = $this->sitemapImages();
+				// тут адреси товарів — тому лише разом із ними
+				$output = $this->productsIndexable() ? $this->sitemapImages() : $this->emptyUrlset();
 				break;
 			default:
 				$output = $this->sitemapIndex();
@@ -73,7 +88,9 @@ class ControllerExtensionFeedGoogleSitemap extends Controller {
 		$output .= '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
 
 		// розділи як у secured.in.ua: категорії й статті блогу — окремими картами
-		foreach (array('pages', 'categories', 'products', 'posts', 'brands', 'images') as $section) {
+		$sections = $this->productsIndexable() ? array('pages', 'categories', 'products', 'posts', 'images') : array('pages', 'categories', 'posts');
+
+		foreach ($sections as $section) {
 			$output .= '<sitemap>';
 			$output .= '<loc>' . $this->xmlUrl($base . '/sitemap/' . $section . '.xml') . '</loc>';
 			$output .= '<lastmod>' . date('Y-m-d') . '</lastmod>';
@@ -94,8 +111,7 @@ class ControllerExtensionFeedGoogleSitemap extends Controller {
 		$pages = [
 			['route' => 'common/home',        'changefreq' => 'daily',   'priority' => '1.0'],
 			['route' => 'product/shop',        'changefreq' => 'weekly',  'priority' => '0.8'],
-			['route' => 'product/latest',      'changefreq' => 'weekly',  'priority' => '0.7'],
-			['route' => 'product/special',     'changefreq' => 'weekly',  'priority' => '0.7'],
+			// новинки й акції (product/latest, product/special) — noindex, у карту не йдуть
 			['route' => 'information/about',    'changefreq' => 'monthly', 'priority' => '0.5'],
 			['route' => 'information/contact',  'changefreq' => 'monthly', 'priority' => '0.5'],
 			['route' => 'information/customer', 'changefreq' => 'monthly', 'priority' => '0.5'],
@@ -354,6 +370,11 @@ class ControllerExtensionFeedGoogleSitemap extends Controller {
 
 		$query = http_build_query($args, '', '&');
 		$url = html_entity_decode($this->url->link($route, $query, true), ENT_QUOTES, 'UTF-8');
+
+		// посилання з config_url може бути http:// — у карті лише https
+		if (stripos($this->baseUrl(), 'https:') === 0) {
+			$url = preg_replace('~^http:~i', 'https:', $url);
+		}
 
 		if ($old_language === null) {
 			unset($this->session->data['language']);

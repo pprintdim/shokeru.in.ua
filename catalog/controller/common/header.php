@@ -63,6 +63,13 @@ class ControllerCommonHeader extends Controller {
 			$this->response->addHeader('X-Robots-Tag: noindex, nofollow');
 		}
 
+		// Вибірковий гейт — лише поки загальний вимкнений (див. getRobots): meta robots + такий самий X-Robots-Tag
+		$data['robots'] = $data['noindex'] ? '' : $this->getRobots();
+
+		if ($data['robots']) {
+			$this->response->addHeader('X-Robots-Tag: ' . $data['robots']);
+		}
+
 		$data['base'] = $server;
 		$data['keywords'] = $this->document->getKeywords();
 		$data['links'] = $this->getHeaderLinks($server);
@@ -277,6 +284,82 @@ class ControllerCommonHeader extends Controller {
 		}
 
 		return implode("\n", $lines);
+	}
+
+	/**
+	 * Вибірковий гейт індексації. Працює лише поки вимкнений загальний config_noindex (той закриває все).
+	 * Рішення власника (2026-12): до окремої команди індексуються тільки основні сторінки — головна, чисті
+	 * сторінки категорій і каталогу (/shop), інформаційні сторінки, контакти, блог. Решта — товари, пошук,
+	 * порівняння, обране, кошик/чекаут, кабінет/вхід, виробники, акції (product/special), новинки, сторінки
+	 * помилок і будь-який лістинг з фільтром/сортуванням/limit/page — отримує «noindex, follow»
+	 * (meta robots + X-Robots-Tag), тож посилання з них далі обходяться.
+	 *
+	 * Товари відкриваються ключем config_index_products = 1. Поля в налаштуваннях під нього ще нема (можна додати
+	 * в Налаштування → Сервер пізніше); відсутній або порожній ключ = товари закриті.
+	 * У robots.txt ці сторінки не закривати: Google має їх обійти, щоб побачити noindex.
+	 */
+	private function getRobots() {
+		if ($this->is404() || !$this->isIndexable()) {
+			return 'noindex, follow';
+		}
+
+		return '';
+	}
+
+	// маршрут у білому списку, а в запиті нема нічого, крім його власних ідентифікаторів
+	private function isIndexable() {
+		$route = (string)($this->request->get['route'] ?? 'common/home') ?: 'common/home';
+		$route = preg_replace('~/index$~', '', $route);
+
+		// маршрут => єдині аргументи, які він може мати; будь-що інше — відфільтрований/відсортований/посторінковий варіант
+		$indexable = array(
+			'common/home'                  => array(),
+			'product/category'             => array('path'),
+			'product/shop'                 => array(),
+			'information/information'      => array('information_id'),
+			'information/about'            => array(),
+			'information/contact'          => array(),
+			'information/customer'         => array(),
+			'information/payment_delivery' => array(),
+			'extension/blog'               => array('bpath'),
+			'extension/post'               => array('post_id')
+		);
+
+		if ($this->config->get('config_index_products')) {
+			$indexable['product/product'] = array('product_id', 'path', 'manufacturer_id');
+		}
+
+		if (!isset($indexable[$route])) {
+			return false;
+		}
+
+		// службові ключі маршрутизації й мітки рекламних кліків зміст не міняють (їх покриває canonical)
+		$neutral = array('route', '_route_', 'language', 'gclid', 'gbraid', 'wbraid', 'fbclid', 'yclid', 'msclkid', 'srsltid', '_ga', '_gl');
+
+		foreach ((array)$this->request->get as $key => $value) {
+			$key = (string)$key;
+
+			if (in_array($key, $neutral, true) || strpos($key, 'utm_') === 0 || in_array($key, $indexable[$route], true)) {
+				continue;
+			}
+
+			if (is_array($value) ? $value : ((string)$value !== '')) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	// контролер сторінки вже відповів 404 (товар/категорія/стаття не знайдені, error/not_found)
+	private function is404() {
+		foreach ((array)$this->response->getHeaders() as $header) {
+			if (preg_match('~^HTTP/\S+\s+404\b~i', (string)$header)) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	// canonical (fallback) + hreflang-alternate лінки — як у well
