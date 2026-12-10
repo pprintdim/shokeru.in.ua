@@ -399,6 +399,8 @@ document.addEventListener('DOMContentLoaded', function() {
         const searchInput = searchBlock.querySelector('.header__search-input');
         const setSearch = function (open) {
             searchBlock.classList.toggle('active', open);
+            // на десктопі пошук — попап поверх сторінки (features.css «пошук попапом»): клас на <html> вмикає оверлей
+            document.documentElement.classList.toggle('is-search-open', open);
             searchBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
             // фокус у поле одразу в обробнику кліку — інакше iOS не покаже клавіатуру
             if (open && searchInput) searchInput.focus();
@@ -413,15 +415,25 @@ document.addEventListener('DOMContentLoaded', function() {
         // підказки лежать поза формою: клік по них не має ховати поле
         const searchWrap = document.getElementById('smart-search');
         document.addEventListener('click', function (e) {
-            if (!searchWrap || !searchWrap.contains(e.target)) setSearch(false);
+            // клік по затемненню попапа (сам wrap, не його вміст) теж закриває
+            if (!searchWrap || !searchWrap.contains(e.target) || e.target === searchWrap) setSearch(false);
         });
         document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape' && searchBlock.classList.contains('active') && window.innerWidth < 1000) {
+            if (e.key === 'Escape' && searchBlock.classList.contains('active')) {
                 setSearch(false);
                 searchBtn.focus();
             }
         });
     }
+
+    // кошик у шапці пульсує, поки в ньому є товар: лічильник міняє ajax (common.js), тому стежимо за самим числом
+    document.querySelectorAll('.header__cart').forEach(function (btn) {
+        const count = btn.querySelector('span');
+        if (!count) return;
+        const sync = function () { btn.classList.toggle('has-items', parseInt(count.textContent, 10) > 0); };
+        sync();
+        new MutationObserver(sync).observe(count, { childList: true, characterData: true, subtree: true });
+    });
 
     // кошик-шухляда: вміст #cart перезавантажується ajax-ом (#cart > *), тому обробники делеговані й шукають вузли наживо
     const busket = document.querySelector('.busket');

@@ -104,11 +104,13 @@
 
                         <div class="header__box">
                             <div class="header__switch">{{ language }}{{ currency }}</div>
+                            {# пошук — іконкою після перемикачів; на десктопі відкриває попап (features.css «пошук попапом») #}
+                            <button type="button" class="header__search-open" aria-label="{{ text_open_search|e('html_attr') }}" aria-expanded="false" aria-controls="search-form"></button>
                             <span class="header__box-line"></span>
                             <div class="header__user">
                                 <a class="header__favourite" href="{{ wishlist }}" aria-label="{{ text_wishlist|e('html_attr') }}"><span>{{ wishlist_total }}</span></a>
                                 <a class="header__compare" href="{{ compare }}" aria-label="{{ text_compare|e('html_attr') }}"><span data-compare-count>{{ compare_total }}</span></a>
-                                <button type="button" class="header__cart cart-open" aria-label="{{ text_shopping_cart|e('html_attr') }}" aria-haspopup="dialog"><span>{{ cart_total }}</span></button>
+                                <button type="button" class="header__cart cart-open{{ cart_total ? ' has-items' }}" aria-label="{{ text_shopping_cart|e('html_attr') }}" aria-haspopup="dialog"><span>{{ cart_total }}</span></button>
                             </div>
                             <span class="header__box-line"></span>
                             {% if logged %}
@@ -117,7 +119,6 @@
                                 <button class="header__login">{{ text_login }}</button>
                             {% endif %}
                             
-                            <button type="button" class="header__search-open" aria-label="{{ text_open_search|e('html_attr') }}" aria-expanded="false" aria-controls="search-form"></button>
                             <button type="button" class="header__open menu-open" aria-label="{{ text_open_menu|e('html_attr') }}" aria-expanded="false" aria-controls="site-menu" aria-haspopup="dialog">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40" fill="none">
                                     <path d="M20 30H34V26H20V30ZM6 10V14H20V10H6ZM6 22H34V18H6V22Z" fill="#C5FF24"/>
