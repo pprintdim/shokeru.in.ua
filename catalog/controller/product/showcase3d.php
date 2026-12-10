@@ -50,7 +50,8 @@ class ControllerProductShowcase3d extends Controller {
 			$lead = $this->language->get($key . '_lead');
 
 			if ($lead === $key . '_lead') {
-				$lead = trim(strip_tags(html_entity_decode($product['description'] ? $product['description'] : $product['meta_description'], ENT_QUOTES, 'UTF-8')));
+				$lead = html_entity_decode($product['description'] ? $product['description'] : $product['meta_description'], ENT_QUOTES, 'UTF-8');
+				$lead = trim(strip_tags(preg_replace('#<h[1-6][^>]*>.*?</h[1-6]>#isu', ' ', $lead))); // підзаголовки опису («Коротко про модель») не тягнемо
 				$lead = preg_replace('/\s+/u', ' ', $lead);
 
 				if (utf8_strlen($lead) > 140) {
