@@ -448,7 +448,7 @@ html.quick-open { overflow: hidden; }
 .sk-devnote {
     position: fixed;
     inset: 0;
-    z-index: 460;
+    z-index: 600; /* вище cookie-банера (550) */
     display: flex;
     align-items: center;
     justify-content: center;
