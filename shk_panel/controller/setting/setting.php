@@ -1046,6 +1046,12 @@ class ControllerSettingSetting extends Controller {
 			$data['config_secure'] = $this->config->get('config_secure');
 		}
 
+		if (isset($this->request->post['config_noindex'])) {
+			$data['config_noindex'] = $this->request->post['config_noindex'];
+		} else {
+			$data['config_noindex'] = $this->config->get('config_noindex');
+		}
+
 		if (isset($this->request->post['config_shared'])) {
 			$data['config_shared'] = $this->request->post['config_shared'];
 		} else {

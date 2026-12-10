@@ -133,6 +133,7 @@
     <!-- BreadcrumbList Schema.org JSON-LD — з DOM -->
     <script>
     (function () {
+        if (document.querySelector('script[data-schema="breadcrumbs"]')) return; // сторінка вже має серверний BreadcrumbList
         var nodes = document.querySelectorAll('.breadcrumbs li, .breadcrumb li');
         if (!nodes || nodes.length < 2) return;
         var last = nodes.length - 1;

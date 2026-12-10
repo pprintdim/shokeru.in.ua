@@ -18,7 +18,8 @@ class ControllerStartupSeoUrl extends Controller {
 				$link = $this->url->link($route, http_build_query($params));
 
 				// якщо лінк став ЧПУ (без index.php) — це сторінка зі слагом → редірект
-				if (strpos($link, 'index.php') === false) {
+				// (вхід/реєстрація/відновлення — не сторінки: їхні контролери самі одним 301 ведуть на /?auth=…)
+				if (strpos($link, 'index.php') === false && !in_array($route, array('account/login', 'account/register', 'account/forgotten'))) {
 					$this->response->redirect(str_replace('&amp;', '&', $link), 301);
 				}
 			}
@@ -27,7 +28,7 @@ class ControllerStartupSeoUrl extends Controller {
 		// Знято зі сторінок: вхід і реєстрація — попап у шапці, тож старі слаги (і слаги з БД) 301 на головну,
 		// яка відкриває попап з ?auth= (js/features.js)
 		if (isset($this->request->get['_route_'])) {
-			$retired = array('login' => 'login', 'register' => 'register', 'forgot-password' => 'login', 'forgotten' => 'login', 'vhod' => 'login', 'registraciya' => 'register');
+			$retired = array('login' => 'login', 'register' => 'register', 'forgot-password' => 'login', 'forgotten' => 'login', 'vhod' => 'login', 'registraciya' => 'register', 'vhid' => 'login', 'reyestratsiya' => 'register', 'vidnovlennya-parolya' => 'login');
 			$slug = trim((string)$this->request->get['_route_'], '/');
 
 			// /wishlist → канонічний слаг обраного (/obrane тощо), якщо він інший
@@ -237,6 +238,12 @@ class ControllerStartupSeoUrl extends Controller {
 		$data = array();
 
 		parse_str($url_info['query'], $data);
+
+		// Вхід/реєстрація/відновлення — попап, без власних слагів: лінк лишається index.php?route=…,
+		// а контролер одним 301 веде на /?auth=…
+		if (isset($data['route']) && in_array($data['route'], array('account/login', 'account/register', 'account/forgotten'))) {
+			return $link;
+		}
 
 		// Custom: common/home → корінь домену (/)
 		if (isset($data['route']) && $data['route'] == 'common/home' && !isset($data['product_id']) && !isset($data['path']) && !isset($data['manufacturer_id']) && !isset($data['information_id'])) {

@@ -44,6 +44,12 @@ class ControllerExtensionFeedGoogleSitemap extends Controller {
 			case 'pages':
 				$output = $this->sitemapPages();
 				break;
+			case 'categories':
+				$output = $this->sitemapCategories();
+				break;
+			case 'posts':
+				$output = $this->sitemapPosts();
+				break;
 			case 'brands':
 				$output = $this->sitemapBrands();
 				break;
@@ -66,7 +72,8 @@ class ControllerExtensionFeedGoogleSitemap extends Controller {
 		$output  = '<?xml version="1.0" encoding="UTF-8"?>';
 		$output .= '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
 
-		foreach (array('pages', 'products', 'brands', 'images') as $section) {
+		// розділи як у secured.in.ua: категорії й статті блогу — окремими картами
+		foreach (array('pages', 'categories', 'products', 'posts', 'brands', 'images') as $section) {
 			$output .= '<sitemap>';
 			$output .= '<loc>' . $this->xmlUrl($base . '/sitemap/' . $section . '.xml') . '</loc>';
 			$output .= '<lastmod>' . date('Y-m-d') . '</lastmod>';
@@ -109,24 +116,48 @@ class ControllerExtensionFeedGoogleSitemap extends Controller {
 			]);
 		}
 
-		// Блог: лістинг + статті
+		// Блог: лістинг (статті — окремо, /sitemap/posts.xml)
 		$output .= $this->localizedUrlXml('extension/blog', [], [
 			'changefreq' => 'weekly',
 			'priority'   => '0.6'
 		]);
+
+		$output .= "\n</urlset>";
+
+		return $output;
+	}
+
+	private function sitemapCategories() {
+		$this->load->model('catalog/category');
+
+		$output  = '<?xml version="1.0" encoding="UTF-8"?>';
+		$output .= $this->openUrlset();
+
+		$output .= $this->getCategories(0);
+
+		$output .= "\n</urlset>";
+
+		return $output;
+	}
+
+	private function sitemapPosts() {
+		$output  = '<?xml version="1.0" encoding="UTF-8"?>';
+		$output .= $this->openUrlset();
 
 		$blog_query = $this->db->query("
 			SELECT p.post_id, p.date_modified
 			FROM " . DB_PREFIX . "post p
 			LEFT JOIN " . DB_PREFIX . "post_to_store p2s ON (p.post_id = p2s.post_id)
 			WHERE p.status = '1' AND DATE(p.date) <= NOW()
+			  AND p2s.store_id = '" . (int)$this->config->get('config_store_id') . "'
 			GROUP BY p.post_id
+			ORDER BY p.date DESC, p.post_id DESC
 		");
 
 		foreach ($blog_query->rows as $post) {
 			$output .= $this->localizedUrlXml('extension/post', ['post_id' => $post['post_id']], [
 				'changefreq' => 'monthly',
-				'priority'   => '0.5',
+				'priority'   => '0.6',
 				'lastmod'    => date('Y-m-d', strtotime($post['date_modified']))
 			]);
 		}
@@ -137,12 +168,8 @@ class ControllerExtensionFeedGoogleSitemap extends Controller {
 	}
 
 	private function sitemapProducts() {
-		$this->load->model('catalog/category');
-
 		$output  = '<?xml version="1.0" encoding="UTF-8"?>';
 		$output .= $this->openUrlset();
-
-		$output .= $this->getCategories(0);
 
 		$query = $this->db->query("
 			SELECT p.product_id, p.date_modified

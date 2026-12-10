@@ -572,6 +572,10 @@ class ControllerProductProduct extends Controller {
 			$data['recurrings'] = $this->model_catalog_product->getProfiles($this->request->get['product_id']);
 
 			$this->model_catalog_product->updateViewed($this->request->get['product_id']);
+
+			// schema.org: Product (+Brand, доставка, повернення) і BreadcrumbList — серверний JSON-LD
+			$data['schema_product'] = $this->schemaProduct($product_info);
+			$data['schema_breadcrumbs'] = $this->schemaBreadcrumbs($data['breadcrumbs']);
 			
 			$data['column_left'] = $this->load->controller('common/column_left');
 			$data['column_right'] = $this->load->controller('common/column_right');
@@ -796,5 +800,161 @@ class ControllerProductProduct extends Controller {
 
 		$this->response->addHeader('Content-Type: application/json');
 		$this->response->setOutput(json_encode($json));
+	}
+
+	/**
+	 * schema.org/BreadcrumbList з хлібних крихт сторінки (серверний JSON-LD; JS-фолбек у футері тоді не спрацьовує).
+	 */
+	private function schemaBreadcrumbs($breadcrumbs) {
+		$items = array();
+
+		foreach ((array)$breadcrumbs as $breadcrumb) {
+			$name = trim(preg_replace('/\s+/u', ' ', strip_tags(html_entity_decode((string)$breadcrumb['text'], ENT_QUOTES, 'UTF-8'))));
+
+			if ($name === '') {
+				$name = $this->language->get('text_home');
+			}
+
+			$items[] = array(
+				'@type'    => 'ListItem',
+				'position' => count($items) + 1,
+				'name'     => $name,
+				'item'     => html_entity_decode((string)$breadcrumb['href'], ENT_QUOTES, 'UTF-8')
+			);
+		}
+
+		if (count($items) < 2) {
+			return '';
+		}
+
+		return json_encode(array(
+			'@context'        => 'https://schema.org',
+			'@type'           => 'BreadcrumbList',
+			'itemListElement' => $items
+		), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG);
+	}
+
+	/**
+	 * schema.org/Product для сторінки товару (за еталоном secured.in.ua): оригінали картинок з /image/,
+	 * ціна в UAH (з урахуванням акції й податку), Brand, доставка й повернення в Offer,
+	 * aggregateRating/review — лише за наявності схвалених відгуків.
+	 */
+	private function schemaProduct($product_info) {
+		$server = $this->request->server['HTTPS'] ? $this->config->get('config_ssl') : $this->config->get('config_url');
+		$base = rtrim($server, '/');
+		$product_id = (int)$product_info['product_id'];
+
+		$url = html_entity_decode($this->url->link('product/product', 'product_id=' . $product_id), ENT_QUOTES, 'UTF-8');
+
+		$images = array();
+
+		if ($product_info['image'] && is_file(DIR_IMAGE . $product_info['image'])) {
+			$images[] = $base . '/image/' . implode('/', array_map('rawurlencode', explode('/', $product_info['image'])));
+		}
+
+		foreach ($this->model_catalog_product->getProductImages($product_id) as $extra) {
+			if (!empty($extra['image']) && $extra['image'] != $product_info['image'] && is_file(DIR_IMAGE . $extra['image'])) {
+				$images[] = $base . '/image/' . implode('/', array_map('rawurlencode', explode('/', $extra['image'])));
+			}
+		}
+
+		$description = trim(preg_replace('/\s+/u', ' ', strip_tags(html_entity_decode($product_info['description'], ENT_QUOTES, 'UTF-8'))));
+
+		if (utf8_strlen($description) > 500) {
+			$description = rtrim(utf8_substr($description, 0, 497)) . '…';
+		}
+
+		$schema = array(
+			'@context' => 'https://schema.org',
+			'@type'    => 'Product',
+			'@id'      => $url . '#product',
+			'name'     => html_entity_decode($product_info['name'], ENT_QUOTES, 'UTF-8'),
+			'url'      => $url
+		);
+
+		if ($images) {
+			$schema['image'] = $images;
+		}
+
+		if ($description !== '') {
+			$schema['description'] = $description;
+		}
+
+		if ((string)$product_info['model'] !== '') {
+			$schema['sku'] = $product_info['model'];
+		}
+
+		foreach (array('mpn' => 'mpn', 'ean' => 'gtin13', 'upc' => 'gtin12', 'isbn' => 'isbn') as $field => $property) {
+			if (!empty($product_info[$field])) {
+				$schema[$property] = $product_info[$field];
+			}
+		}
+
+		if (!empty($product_info['manufacturer'])) {
+			$schema['brand'] = array('@type' => 'Brand', 'name' => html_entity_decode($product_info['manufacturer'], ENT_QUOTES, 'UTF-8'));
+		}
+
+		// ціна: акційна, якщо є, з податком, у валюті магазину (UAH)
+		$price = (!is_null($product_info['special']) && (float)$product_info['special'] >= 0) ? (float)$product_info['special'] : (float)$product_info['price'];
+		$price = $this->tax->calculate($price, $product_info['tax_class_id'], $this->config->get('config_tax'));
+		$currency = (string)$this->config->get('config_currency') ?: 'UAH';
+
+		if ($currency != 'UAH' && $this->currency->has('UAH')) {
+			$price = $this->currency->convert($price, $currency, 'UAH');
+			$currency = 'UAH';
+		}
+
+		$schema['offers'] = array(
+			'@type'         => 'Offer',
+			'url'           => $url,
+			'priceCurrency' => $currency,
+			'price'         => number_format($price, 2, '.', ''),
+			'availability'  => ((int)$product_info['quantity'] > 0) ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+			'itemCondition' => 'https://schema.org/NewCondition',
+			'seller'        => array('@type' => 'Organization', 'name' => html_entity_decode($this->config->get('config_name'), ENT_QUOTES, 'UTF-8')),
+			'shippingDetails' => array(
+				'@type'               => 'OfferShippingDetails',
+				'shippingDestination' => array('@type' => 'DefinedRegion', 'addressCountry' => 'UA'),
+				'deliveryTime'        => array(
+					'@type'        => 'ShippingDeliveryTime',
+					'handlingTime' => array('@type' => 'QuantitativeValue', 'minValue' => 0, 'maxValue' => 1, 'unitCode' => 'DAY'),
+					'transitTime'  => array('@type' => 'QuantitativeValue', 'minValue' => 1, 'maxValue' => 3, 'unitCode' => 'DAY')
+				)
+			),
+			'hasMerchantReturnPolicy' => array(
+				'@type'                => 'MerchantReturnPolicy',
+				'applicableCountry'    => 'UA',
+				'returnPolicyCategory' => 'https://schema.org/MerchantReturnFiniteReturnWindow',
+				'merchantReturnDays'   => 14,
+				'returnMethod'         => 'https://schema.org/ReturnByMail',
+				'returnFees'           => 'https://schema.org/FreeReturn'
+			)
+		);
+
+		if ((int)$product_info['reviews'] > 0 && (float)$product_info['rating'] > 0) {
+			$this->load->model('catalog/review');
+
+			$schema['aggregateRating'] = array(
+				'@type'       => 'AggregateRating',
+				'ratingValue' => round((float)$product_info['rating'], 1),
+				'reviewCount' => (int)$product_info['reviews'],
+				'bestRating'  => 5,
+				'worstRating' => 1
+			);
+
+			$schema['review'] = array();
+
+			foreach ($this->model_catalog_review->getReviewsByProductId($product_id, 0, 5) as $review) {
+				$schema['review'][] = array(
+					'@type'         => 'Review',
+					'author'        => array('@type' => 'Person', 'name' => html_entity_decode($review['author'], ENT_QUOTES, 'UTF-8')),
+					'datePublished' => date('Y-m-d', strtotime($review['date_added'])),
+					'reviewBody'    => trim(strip_tags(html_entity_decode($review['text'], ENT_QUOTES, 'UTF-8'))),
+					'reviewRating'  => array('@type' => 'Rating', 'ratingValue' => (int)$review['rating'], 'bestRating' => 5, 'worstRating' => 1)
+				);
+			}
+		}
+
+		return json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG);
 	}
 }

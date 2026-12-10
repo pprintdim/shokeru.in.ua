@@ -434,6 +434,9 @@ class ControllerProductCategory extends Controller {
 
 			$data['continue'] = $this->url->link('common/home');
 
+			// schema.org/BreadcrumbList — серверний JSON-LD
+			$data['schema_breadcrumbs'] = $this->schemaBreadcrumbs($data['breadcrumbs']);
+
 			$data['column_left'] = $this->load->controller('common/column_left');
 			$data['column_right'] = $this->load->controller('common/column_right');
 			$data['content_top'] = $this->load->controller('common/content_top');
@@ -499,5 +502,37 @@ class ControllerProductCategory extends Controller {
 
 			$this->response->setOutput($this->load->view('error/not_found', $data));
 		}
+	}
+
+	/**
+	 * schema.org/BreadcrumbList з хлібних крихт сторінки (серверний JSON-LD; JS-фолбек у футері тоді не спрацьовує).
+	 */
+	private function schemaBreadcrumbs($breadcrumbs) {
+		$items = array();
+
+		foreach ((array)$breadcrumbs as $breadcrumb) {
+			$name = trim(preg_replace('/\s+/u', ' ', strip_tags(html_entity_decode((string)$breadcrumb['text'], ENT_QUOTES, 'UTF-8'))));
+
+			if ($name === '') {
+				$name = $this->language->get('text_home');
+			}
+
+			$items[] = array(
+				'@type'    => 'ListItem',
+				'position' => count($items) + 1,
+				'name'     => $name,
+				'item'     => html_entity_decode((string)$breadcrumb['href'], ENT_QUOTES, 'UTF-8')
+			);
+		}
+
+		if (count($items) < 2) {
+			return '';
+		}
+
+		return json_encode(array(
+			'@context'        => 'https://schema.org',
+			'@type'           => 'BreadcrumbList',
+			'itemListElement' => $items
+		), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG);
 	}
 }

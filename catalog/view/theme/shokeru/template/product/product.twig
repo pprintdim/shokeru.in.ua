@@ -1,17 +1,6 @@
 {{ header }}
-<script type="application/ld+json">
-{
-"@context":"https://schema.org",
-"@type":"Product",
-"name":"{{ heading_title|e('js') }}"
-{% if popup %},"image":"{{ popup }}"{% endif %}
-,"description":"{{ heading_title|e('js') }}"
-{% if manufacturer %},"brand":"{{ manufacturer|e('js') }}"{% endif %}
-{% if model %},"sku":"{{ model|e('js') }}"{% endif %}
-{% if price or special %},"offers":{"@type":"Offer","priceCurrency":"UAH","price":"{{ (special ?: price)|replace({' ':'', '&nbsp;':'', 'грн.':'', 'грн':''}) }}","availability":"https://schema.org/InStock","itemCondition":"https://schema.org/NewCondition"}{% endif %}
-{% if rating > 0 and reviews|length > 0 %},"aggregateRating":{"@type":"AggregateRating","ratingValue":"{{ rating }}","reviewCount":"{{ reviews|length }}"}{% endif %}
-}
-</script>
+{% if schema_product %}<script type="application/ld+json">{{ schema_product|raw }}</script>{% endif %}
+{% if schema_breadcrumbs %}<script type="application/ld+json" data-schema="breadcrumbs">{{ schema_breadcrumbs|raw }}</script>{% endif %}
 
     <section class="prod">
             <div class="container">

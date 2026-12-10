@@ -56,6 +56,13 @@ class ControllerCommonHeader extends Controller {
 
 
 
+		// Гейт індексації: поки увімкнено, весь сайт закритий від пошукових систем
+		$data['noindex'] = (bool)$this->config->get('config_noindex');
+
+		if ($data['noindex']) {
+			$this->response->addHeader('X-Robots-Tag: noindex, nofollow');
+		}
+
 		$data['base'] = $server;
 		$data['keywords'] = $this->document->getKeywords();
 		$data['links'] = $this->getHeaderLinks($server);

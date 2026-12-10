@@ -220,3 +220,5 @@ $_['entry_ga4_id'] = 'Google Analytics 4 (Measurement ID)';
 $_['help_ga4_id'] = 'Идентификатор потока GA4 вида G-XXXXXXXXXX. Пустое поле — тег аналитики на сайт не выводится; согласие на cookie управляет Consent Mode.';
 $_['entry_quick_order_email'] = 'Email для заявок «в один клик»';
 $_['help_quick_order_email'] = 'Куда отправлять заявки из попапа «Купить в один клик». Пустое поле — письмо идёт на e-mail магазина.';
+$_['entry_noindex'] = 'Не индексировать сайт (noindex)';
+$_['help_noindex'] = 'Пока включено, каждая страница витрины получает мета-тег robots noindex, nofollow и заголовок X-Robots-Tag. Отключить при запуске.';

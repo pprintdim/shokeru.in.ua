@@ -226,3 +226,5 @@ $_['entry_ga4_id'] = 'Google Analytics 4 (Measurement ID)';
 $_['help_ga4_id'] = 'GA4 stream id like G-XXXXXXXXXX. Leave empty to output no analytics tag on the storefront; the cookie consent drives Consent Mode.';
 $_['entry_quick_order_email'] = 'E-Mail for one-click orders';
 $_['help_quick_order_email'] = 'Where to send requests from the "Buy in one click" popup. Empty — the store e-mail is used.';
+$_['entry_noindex'] = 'Hide site from search engines (noindex)';
+$_['help_noindex'] = 'While enabled every storefront page gets a robots noindex, nofollow meta tag and X-Robots-Tag header. Turn off at launch.';
