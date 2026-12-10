@@ -1,0 +1,49 @@
+{{ header }}
+{# 3D-вітрина (тест, noindex): карусель з 4 шокерів. Ролі (center/left/right/back) і колір фону міняє js/showcase3d.js,
+   усе перетікає за 650 мс. Стилі — css/showcase3d.css (префікс sc3d-). Дані моделі — у data-* кожного .sc3d-item. #}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&display=swap">
+<link rel="stylesheet" href="{{ style }}">
+
+{% if items %}
+<section class="sc3d" data-sc3d style="--sc3d-bg: {{ items[0].bg }}; --sc3d-panel: {{ items[0].panel }}" aria-roledescription="carousel" aria-label="{{ heading_title }}">
+  <div class="sc3d__stage">
+    <div class="sc3d__grain" aria-hidden="true"></div>
+    <div class="sc3d__panel" aria-hidden="true"></div>
+
+    <p class="sc3d__ghost" aria-hidden="true">{{ text_ghost }}</p>
+
+    <p class="sc3d__brand">{{ text_brand }}</p>
+
+    <div class="sc3d__items">
+      {% for item in items %}
+      <div class="sc3d-item" data-sc3d-item data-bg="{{ item.bg }}" data-panel="{{ item.panel }}" data-name="{{ item.name|e('html_attr') }}" data-lead="{{ item.lead|e('html_attr') }}" data-price="{{ item.price|e('html_attr') }}" data-href="{{ item.href }}" aria-hidden="{{ loop.first ? 'false' : 'true' }}">
+        <img src="{{ item.src }}" alt="{{ item.name|e('html_attr') }}" width="1080" height="1800" draggable="false" decoding="async"{% if not loop.first %} loading="eager" fetchpriority="low"{% endif %}>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="sc3d__info">
+      <p class="sc3d__name" data-sc3d-name aria-live="polite">{{ items[0].name }}</p>
+      <p class="sc3d__price" data-sc3d-price>{{ items[0].price }}</p>
+      <p class="sc3d__lead" data-sc3d-lead>{{ items[0].lead }}</p>
+      <div class="sc3d__nav">
+        <button type="button" class="sc3d__btn" data-sc3d-prev aria-label="{{ text_prev }}">
+          <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+        </button>
+        <button type="button" class="sc3d__btn" data-sc3d-next aria-label="{{ text_next }}">
+          <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <a class="sc3d__more" href="{{ items[0].href }}" data-sc3d-more>
+      <span>{{ text_more }}</span>
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+    </a>
+  </div>
+</section>
+<script src="{{ script }}" defer></script>
+{% endif %}
+{{ footer }}

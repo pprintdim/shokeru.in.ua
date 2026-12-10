@@ -1,0 +1,7 @@
+<?php
+$_['heading_title'] = '3D stun gun showcase';
+$_['text_brand']    = 'Shokeru';
+$_['text_ghost']    = '3D SHOCK';
+$_['text_more']     = 'Discover it';
+$_['text_prev']     = 'Previous model';
+$_['text_next']     = 'Next model';
