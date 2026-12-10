@@ -1069,3 +1069,20 @@ button.header__lang-selected {
     .header__box .header__switch { display: none; }
     .header__box-line:first-of-type { display: none; }
 }
+
+/* ---------- слайдери товарів до ініціалізації Swiper (2026-12-10) ----------
+   Поки скрипти не відпрацювали, .swiper-slide = 100% ширини, і секція «стрибала» з однієї картки на всю ширину в сітку.
+   Тут — та сама сітка, що в breakpoints script.js (моб 2/12px, ≥768 2/20, ≥1000 3/20, ≥1280 4/24; блог — 2). */
+.productSlider__slider:not(.swiper-initialized) { overflow: hidden; }
+.productSlider__slider:not(.swiper-initialized) .swiper-wrapper { display: flex; }
+.productSlider__slider:not(.swiper-initialized) .swiper-slide { flex: 0 0 auto; width: calc((100% - 12px) / 2); margin-right: 12px; }
+@media (min-width: 768px) {
+    .productSlider__slider:not(.swiper-initialized) .swiper-slide { width: calc((100% - 20px) / 2); margin-right: 20px; }
+}
+@media (min-width: 1000px) {
+    .productSlider:not(.bp-products) .productSlider__slider:not(.swiper-initialized) .swiper-slide { width: calc((100% - 40px) / 3); }
+}
+@media (min-width: 1280px) {
+    .productSlider:not(.bp-products) .productSlider__slider:not(.swiper-initialized) .swiper-slide { width: calc((100% - 72px) / 4); margin-right: 24px; }
+    .bp-products .productSlider__slider:not(.swiper-initialized) .swiper-slide { width: calc((100% - 24px) / 2); margin-right: 24px; }
+}
