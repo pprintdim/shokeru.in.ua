@@ -1,8 +1,23 @@
-<section class="reviews" aria-labelledby="reviews-title">
+<section class="reviews" aria-labelledby="reviews-title" data-reviews>
     <div class="container">
         <div class="reviews__inner">
-            <h2 class="reviews__title title" id="reviews-title">{{ heading }}</h2>
-            <ul class="reviews__list">
+            <div class="reviews__summary">
+                <p class="reviews__eyebrow">{{ text_eyebrow }}</p>
+                <h2 class="reviews__title title" id="reviews-title">{{ heading }}</h2>
+                <div class="reviews__score">
+                    <span class="reviews__avg">{{ avg }}</span>
+                    <div class="reviews__score-meta">
+                        <span class="reviews__bar" role="img" aria-label="{{ text_rating|format(avg) }}"><span style="width: {{ avg_pct }}%"></span></span>
+                        <span class="reviews__count">{{ text_based }}</span>
+                    </div>
+                </div>
+                <p class="reviews__note">{{ text_note }}</p>
+                <div class="reviews__nav">
+                    <button class="reviews__arrow reviews__arrow--prev" type="button" data-reviews-prev aria-label="{{ text_prev }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+                    <button class="reviews__arrow reviews__arrow--next" type="button" data-reviews-next aria-label="{{ text_next }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+                </div>
+            </div>
+            <ul class="reviews__list" data-reviews-track>
                 {% for review in reviews %}
                 <li class="reviews__item">
                     <div class="reviews__top">
@@ -11,12 +26,38 @@
                     </div>
                     <p class="reviews__text">{{ review.text }}</p>
                     <div class="reviews__bottom">
+                        <span class="reviews__avatar" aria-hidden="true">{{ review.initial }}</span>
                         <span class="reviews__author">{{ review.author }}</span>
-                        <a class="reviews__product" href="{{ review.href }}">{{ review.product }}</a>
                     </div>
+                    <a class="reviews__product" href="{{ review.href }}">
+                        {% if review.thumb %}<img class="reviews__thumb" src="{{ review.thumb }}" alt="" width="56" height="56" loading="lazy">{% endif %}
+                        <span>{{ review.product }}</span>
+                    </a>
                 </li>
                 {% endfor %}
             </ul>
         </div>
     </div>
 </section>
+<script>
+(function () {
+    var root = document.currentScript.previousElementSibling;
+    if (!root || root.hasAttribute('data-reviews-ready')) return;
+    root.setAttribute('data-reviews-ready', '');
+    var track = root.querySelector('[data-reviews-track]');
+    var prev = root.querySelector('[data-reviews-prev]');
+    var next = root.querySelector('[data-reviews-next]');
+    function step() { var it = track.querySelector('.reviews__item'); return it ? it.getBoundingClientRect().width + parseFloat(getComputedStyle(track).columnGap || 0) : track.clientWidth; }
+    function sync() {
+        var max = track.scrollWidth - track.clientWidth - 2;
+        prev.disabled = track.scrollLeft <= 2;
+        next.disabled = track.scrollLeft >= max;
+        root.classList.toggle('is-static', max <= 0);
+    }
+    prev.addEventListener('click', function () { track.scrollBy({ left: -step(), behavior: 'smooth' }); });
+    next.addEventListener('click', function () { track.scrollBy({ left: step(), behavior: 'smooth' }); });
+    track.addEventListener('scroll', function () { window.requestAnimationFrame(sync); }, { passive: true });
+    window.addEventListener('resize', sync);
+    sync();
+})();
+</script>
