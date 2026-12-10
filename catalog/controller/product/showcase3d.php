@@ -46,11 +46,11 @@ class ControllerProductShowcase3d extends Controller {
 
 			$price = $this->currency->format($this->tax->calculate($product['special'] ? $product['special'] : $product['price'], $product['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']);
 
-			// короткий опис: свій рядок у мовному файлі, інакше перше речення з meta description / опису товару
+			// короткий опис: свій рядок у мовному файлі, інакше початок опису товару (meta description — запасний)
 			$lead = $this->language->get($key . '_lead');
 
 			if ($lead === $key . '_lead') {
-				$lead = trim(strip_tags(html_entity_decode($product['meta_description'] ? $product['meta_description'] : $product['description'], ENT_QUOTES, 'UTF-8')));
+				$lead = trim(strip_tags(html_entity_decode($product['description'] ? $product['description'] : $product['meta_description'], ENT_QUOTES, 'UTF-8')));
 				$lead = preg_replace('/\s+/u', ' ', $lead);
 
 				if (utf8_strlen($lead) > 140) {
