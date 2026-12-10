@@ -41,6 +41,9 @@
 {% for link in links %}
 <link href="{{ link.href }}" rel="{{ link.rel }}"{% if link.hreflang %} hreflang="{{ link.hreflang }}"{% endif %} />
 {% endfor %}
+{% for icon in icons %}
+<link rel="{{ icon.rel }}" href="{{ icon.href }}"{% if icon.type %} type="{{ icon.type }}"{% endif %}{% if icon.sizes %} sizes="{{ icon.sizes }}"{% endif %} />
+{% endfor %}
 <script>window.dataLayer = window.dataLayer || [];</script>
 {% if ga4_id %}
 {# Google Analytics 4: Measurement ID з Налаштування → Сервер (config_ga4_id); порожній ID — тегу немає.

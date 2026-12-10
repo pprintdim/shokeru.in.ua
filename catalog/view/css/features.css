@@ -592,9 +592,11 @@ textarea:focus-visible,
     outline-offset: 0;
     box-shadow: 0 0 0 4px #C5FF24;
 }
+/* поля — ОДИН контур: рамка стає лаймовою, обвідка лягає точно на неї (без зазору й без другого кільця) */
 input:not([type="checkbox"]):not([type="radio"]):focus-visible {
-    outline: 2px solid #C5FF24;
-    outline-offset: 2px;
+    border-color: #C5FF24;
+    outline: 1px solid #C5FF24;
+    outline-offset: -1px;
 }
 .checkbox-block input:focus-visible + span::before,
 .visually-hidden:focus-visible + span::before {
@@ -1038,3 +1040,9 @@ button.header__lang-selected {
 @media (prefers-reduced-motion: reduce) {
     .header__cart.has-items::before, .header__cart.has-items span, .is-search-open .header__search-wrap { animation: none; }
 }
+
+/* шапка без рядка пошуку — 76px, контент не відступає на старі 120 */
+@media (min-width: 1000px) {
+    main.main { margin-top: 76px; }
+}
+.header__search-input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }

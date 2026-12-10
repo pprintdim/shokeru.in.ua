@@ -20,15 +20,24 @@ class ControllerCommonHeader extends Controller {
 			$server = $this->config->get('config_url');
 		}
 
-		if (is_file(DIR_IMAGE . $this->config->get('config_icon'))) {
-			$this->document->addLink($server . 'image/' . $this->config->get('config_icon'), 'icon');
-		} elseif (is_file(DIR_ROOT . 'favicon.ico')) {
-			$this->document->addLink($server . 'favicon.ico', 'icon');
+		// Набір favicon задає тема (як у shoker): стоковий config_icon (opencart.ico) не виводимо.
+		// Кожен файл — одна абсолютна адреса; відсутні файли пропускаємо.
+		$data['icons'] = array();
+
+		$icon_set = array(
+			array('file' => DIR_ROOT . 'favicon.ico', 'rel' => 'icon', 'href' => 'favicon.ico', 'sizes' => '32x32', 'type' => ''),
+			array('file' => DIR_IMAGE . 'catalog/favicon-48.png', 'rel' => 'icon', 'href' => 'image/catalog/favicon-48.png', 'sizes' => '48x48', 'type' => 'image/png'),
+			array('file' => DIR_IMAGE . 'catalog/favicon-32.png', 'rel' => 'icon', 'href' => 'image/catalog/favicon-32.png', 'sizes' => '32x32', 'type' => 'image/png'),
+			array('file' => DIR_IMAGE . 'catalog/favicon-96.png', 'rel' => 'icon', 'href' => 'image/catalog/favicon-96.png', 'sizes' => '96x96', 'type' => 'image/png'),
+			array('file' => DIR_IMAGE . 'catalog/apple-touch-icon.png', 'rel' => 'apple-touch-icon', 'href' => 'image/catalog/apple-touch-icon.png', 'sizes' => '180x180', 'type' => '')
+		);
+
+		foreach ($icon_set as $icon) {
+			if (is_file($icon['file'])) {
+				$data['icons'][] = array('rel' => $icon['rel'], 'href' => $server . $icon['href'], 'sizes' => $icon['sizes'], 'type' => $icon['type']);
+			}
 		}
 
-		if (is_file(DIR_IMAGE . 'catalog/apple-touch-icon.png')) {
-			$this->document->addLink($server . 'image/catalog/apple-touch-icon.png', 'apple-touch-icon');
-		}
 		$language_id = (int)$this->config->get('config_language_id');
 
 		if (is_array($this->document->getTitle())) {
@@ -183,7 +192,7 @@ class ControllerCommonHeader extends Controller {
 		// CSS/JS: мініфікація з авто-перегенерацією за mtime (зміниш файл — перемініфікується сам)
 		$data['css_main']  = $this->assetMin('catalog/view/css/style.css', 'css', '20261006');
 		$data['css_anim']  = $this->assetMin('catalog/view/css/animations.css', 'css', '20260626b');
-		$data['css_features'] = $this->assetMin('catalog/view/css/features.css', 'css', '20261210b');
+		$data['css_features'] = $this->assetMin('catalog/view/css/features.css', 'css', '20261210c');
 		$data['js_common'] = $this->assetMin('catalog/view/js/common.js', 'js', '20261006b');
 		// «Показувати в шапці» (info_flags.sql): сторінки інформації в верхньому меню
 		$this->load->model('catalog/information');
