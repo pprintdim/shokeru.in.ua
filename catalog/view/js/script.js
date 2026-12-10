@@ -502,7 +502,10 @@ document.addEventListener("DOMContentLoaded", function () {
             Swiper.extendDefaults({ mousewheel: { forceToAxis: true, thresholdDelta: 10, releaseOnEdges: true } });
         }
 
-        let heroSwiper = new Swiper(".hero__slider", {
+        // героя нема поза головною: Swiper без елемента повертає «порожній» інстанс з el-рядком, далі .querySelectorAll падав
+        // і зупиняв увесь скрипт — слайдери товарів («Підібрано для вас» на картці) лишались неініціалізованими (картка на всю ширину)
+        const heroEl = document.querySelector(".hero__slider");
+        let heroSwiper = heroEl ? new Swiper(heroEl, {
             loop: false,
             spaceBetween: 0,
             slidesPerView: 1,
@@ -516,7 +519,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 clickable: true,
             },
             mousewheel: { forceToAxis: true, releaseOnEdges: true },
-        });
+        }) : null;
 
         // Індикатор завантаження hero (slideshow.twig [data-hero-spinner], стилі features.css): кільце на активному слайді,
         // поки його видиме відео (ПК/телефон — різні <video>) не готове грати; ховається на playing/canplay/loadeddata/error
