@@ -1086,3 +1086,7 @@ button.header__lang-selected {
     .productSlider:not(.bp-products) .productSlider__slider:not(.swiper-initialized) .swiper-slide { width: calc((100% - 72px) / 4); margin-right: 24px; }
     .bp-products .productSlider__slider:not(.swiper-initialized) .swiper-slide { width: calc((100% - 24px) / 2); margin-right: 24px; }
 }
+
+/* картка товару: фото займало бокс на 100%, а на ховері scale(1.07) + overflow:hidden зрізали краї знімка.
+   Лишаємо запас — 92% боксу, збільшене фото (≈98%) вміщується повністю (2026-12-10) */
+.product__item-image img { max-width: 92%; max-height: 92%; }
