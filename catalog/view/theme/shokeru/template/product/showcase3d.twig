@@ -15,7 +15,7 @@
 
     <div class="sc3d__items">
       {% for item in items %}
-      <div class="sc3d-item{{ item.photo ? ' sc3d-item--photo' }}" data-sc3d-item data-bg="{{ item.bg }}" data-panel="{{ item.panel }}" data-name="{{ item.name|e('html_attr') }}" data-lead="{{ item.lead|e('html_attr') }}" data-price="{{ item.price|e('html_attr') }}" data-href="{{ item.href }}" aria-hidden="{{ loop.first ? 'false' : 'true' }}">
+      <div class="sc3d-item{{ item.photo ? ' sc3d-item--photo' }}" data-sc3d-item data-bg="{{ item.bg }}" data-panel="{{ item.panel }}" data-name="{{ item.name|e('html_attr') }}" data-lead="{{ item.lead|e('html_attr') }}" data-price="{{ item.price|e('html_attr') }}" data-href="{{ item.href }}" data-id="{{ item.id }}" data-min="{{ item.min }}" aria-hidden="{{ loop.first ? 'false' : 'true' }}">
         <img src="{{ item.src }}" alt="{{ item.name|e('html_attr') }}" width="{{ item.photo ? 1000 : 1080 }}" height="{{ item.photo ? 1000 : 1800 }}" draggable="false" decoding="async"{% if not loop.first %} loading="eager" fetchpriority="low"{% endif %}>
       </div>
       {% endfor %}
@@ -35,10 +35,16 @@
       </div>
     </div>
 
+    <div class="sc3d__actions">
+    <button type="button" class="sc3d__cart" data-sc3d-cart data-id="{{ items[0].id }}" data-min="{{ items[0].min }}">
+      <span>{{ button_cart }}</span>
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+    </button>
     <a class="btn sc3d__more" href="{{ items[0].href }}" data-sc3d-more>
       <span>{{ text_more }}</span>
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
     </a>
+    </div>
   </div>
 </section>
 <script src="{{ script }}" defer></script>

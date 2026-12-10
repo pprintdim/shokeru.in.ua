@@ -89,6 +89,9 @@
     will-change: transform, filter, opacity;
     pointer-events: none;
 }
+/* бічні й задня моделі клікабельні — виїжджають у центр */
+.sc3d-item.is-left, .sc3d-item.is-right, .sc3d-item.is-back { pointer-events: auto; cursor: pointer; }
+.sc3d-item.is-left:hover, .sc3d-item.is-right:hover { filter: blur(0) drop-shadow(0 18px 22px rgba(0, 0, 0, .3)); opacity: 1; }
 .sc3d-item img {
     display: block;
     width: 100%;
@@ -180,12 +183,32 @@
 .sc3d__btn:hover { border-color: #C5FF24; background-color: #C5FF24; color: #202222; }
 .sc3d__btn:focus-visible { box-shadow: none; border-color: #C5FF24; outline: 1px solid #C5FF24; outline-offset: -1px; }
 
-/* ---------- «Детальніше» знизу праворуч — лаймова .btn сайту ---------- */
+/* ---------- «До кошика» + «Детальніше» знизу праворуч ---------- */
+.sc3d__actions { position: absolute; right: 96px; bottom: 80px; z-index: 60; display: flex; gap: 12px; }
+.sc3d__cart {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 50px;
+    padding: 0 24px;
+    border: 1px solid #fff;
+    background: rgba(255, 255, 255, .08);
+    color: #fff;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background-color .2s ease, border-color .2s ease, color .2s ease;
+}
+.sc3d__cart svg { width: 18px; height: 18px; flex-shrink: 0; transition: transform .3s ease; }
+.sc3d__cart:hover { border-color: #C5FF24; color: #C5FF24; }
+.sc3d__cart:focus-visible { box-shadow: none; border-color: #C5FF24; outline: 1px solid #C5FF24; outline-offset: -1px; }
+.sc3d__cart.is-busy { opacity: .7; pointer-events: none; }
+.sc3d__cart.is-added { border-color: #C5FF24; background: #C5FF24; color: #202222; }
+.sc3d__cart.is-added svg { transform: rotate(135deg); }
 .sc3d__more {
-    position: absolute;
-    right: 96px;
-    bottom: 80px;
-    z-index: 60;
     padding: 16px 24px;
     font-size: 16px;
     font-weight: 700;
@@ -205,7 +228,7 @@
 /* ---------- телефон ---------- */
 @media (max-width: 1023px) {
     .sc3d__title, .sc3d__info { left: 32px; }
-    .sc3d__more { right: 32px; }
+    .sc3d__actions { right: 32px; }
 }
 
 @media (max-width: 639px) {
@@ -226,9 +249,11 @@
     .sc3d__price { margin-bottom: 12px; font-size: 18px; }
     .sc3d__lead { display: none; }
     .sc3d__btn { width: 48px; height: 48px; }
-    /* справа внизу живе плаваюча кнопка дзвінка — посилання стає в рядок зі стрілками */
-    .sc3d__more { right: auto; left: 132px; bottom: 24px; height: 48px; padding: 0 16px; font-size: 14px; }
-    .sc3d__more svg { width: 18px; height: 18px; }
+    /* телефон: стрілки — у рядку з назвою, дві кнопки — окремим рядком унизу; справа лишаємо місце під плаваючу кнопку дзвінка */
+    .sc3d__info { bottom: 88px; right: 16px; }
+    .sc3d__actions { left: 16px; right: 84px; bottom: 24px; gap: 8px; }
+    .sc3d__cart, .sc3d__more { flex: 1 1 0; min-width: 0; height: 48px; padding: 0 10px; font-size: 13px; }
+    .sc3d__more svg, .sc3d__cart svg { width: 16px; height: 16px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

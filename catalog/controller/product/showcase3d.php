@@ -67,11 +67,13 @@ class ControllerProductShowcase3d extends Controller {
 				'name'  => $product['name'],
 				'lead'  => $lead,
 				'price' => $price,
-				'href'  => $this->url->link('product/product', 'product_id=' . $item['product_id'])
+				'href'  => $this->url->link('product/product', 'product_id=' . $item['product_id']),
+				'id'    => (int)$item['product_id'],
+				'min'   => max(1, (int)$product['minimum'])
 			);
 		}
 
-		foreach (array('heading_title', 'text_title', 'text_title_accent', 'text_ghost', 'text_more', 'text_prev', 'text_next') as $key) {
+		foreach (array('heading_title', 'text_title', 'text_title_accent', 'text_ghost', 'text_more', 'text_prev', 'text_next', 'button_cart') as $key) {
 			$data[$key] = $this->language->get($key);
 		}
 

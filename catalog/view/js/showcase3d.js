@@ -14,6 +14,7 @@
 	var priceEl = root.querySelector('[data-sc3d-price]');
 	var leadEl = root.querySelector('[data-sc3d-lead]');
 	var moreEl = root.querySelector('[data-sc3d-more]');
+	var cartEl = root.querySelector('[data-sc3d-cart]');
 	var DURATION = 650;
 	var active = 0;
 	var animating = false;
@@ -56,15 +57,20 @@
 			if (priceEl) priceEl.textContent = cur.getAttribute('data-price');
 			if (leadEl) leadEl.textContent = cur.getAttribute('data-lead');
 			if (moreEl) moreEl.setAttribute('href', cur.getAttribute('data-href'));
+			if (cartEl) { cartEl.setAttribute('data-id', cur.getAttribute('data-id')); cartEl.setAttribute('data-min', cur.getAttribute('data-min') || '1'); }
 			root.classList.remove('is-swapping');
 		}, 250);
 	}
 
 	function navigate(dir) {
-		if (animating) return;
+		goTo(dir === 'next' ? (active + 1) % count : (active + count - 1) % count);
+	}
+
+	function goTo(i) {
+		if (animating || i === active) return;
 		animating = true;
 
-		active = dir === 'next' ? (active + 1) % count : (active + count - 1) % count;
+		active = i;
 
 		render();
 		swapText();
@@ -92,6 +98,53 @@
 		if (e.key === 'ArrowRight') navigate('next');
 		if (e.key === 'ArrowLeft') navigate('prev');
 	});
+
+	// клік по бічній або задній моделі — вона виїжджає в центр
+	items.forEach(function (item, i) {
+		item.addEventListener('click', function () {
+			if (!item.classList.contains('is-center')) goTo(i);
+		});
+	});
+
+	// «До кошика» — штатний cart.add (common.js): тост, лічильник у шапці, перезавантаження кошика
+	if (cartEl) {
+		cartEl.addEventListener('click', function () {
+			var id = cartEl.getAttribute('data-id');
+
+			if (!id || typeof window.cart === 'undefined') return;
+
+			cartEl.classList.add('is-busy');
+			window.cart.add(id, cartEl.getAttribute('data-min') || 1, function () {
+				cartEl.classList.add('is-added');
+				window.setTimeout(function () { cartEl.classList.remove('is-added'); }, 1400);
+			});
+			window.setTimeout(function () { cartEl.classList.remove('is-busy'); }, 600);
+		});
+	}
+
+	// тачпад / Magic Mouse: горизонтальний свайп двома пальцями гортає карусель; вертикальний скрол сторінки не чіпаємо
+	var wheelAcc = 0;
+	var wheelIdle = 0;
+	var wheelLock = false;
+
+	root.addEventListener('wheel', function (e) {
+		if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+
+		e.preventDefault();
+		window.clearTimeout(wheelIdle);
+		// один жест = один крок: інерція тачпада ще ~1 с шле події, тому після кроку чекаємо паузу 180 мс
+		wheelIdle = window.setTimeout(function () { wheelAcc = 0; wheelLock = false; }, 180);
+
+		if (wheelLock) return;
+
+		wheelAcc += e.deltaX;
+
+		if (Math.abs(wheelAcc) > 50) {
+			navigate(wheelAcc > 0 ? 'next' : 'prev');
+			wheelAcc = 0;
+			wheelLock = true;
+		}
+	}, { passive: false });
 
 	// свайп на телефоні
 	var x0 = null;
