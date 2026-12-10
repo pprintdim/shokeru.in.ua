@@ -353,6 +353,11 @@ class ControllerCommonHeader extends Controller {
 
 	// контролер сторінки вже відповів 404 (товар/категорія/стаття не знайдені, error/not_found)
 	private function is404() {
+		// у shokeru стоковий Response без getHeaders(): тоді лише маршрут сторінки помилки
+		if (!method_exists($this->response, 'getHeaders')) {
+			return (string)($this->request->get['route'] ?? '') === 'error/not_found';
+		}
+
 		foreach ((array)$this->response->getHeaders() as $header) {
 			if (preg_match('~^HTTP/\S+\s+404\b~i', (string)$header)) {
 				return true;
