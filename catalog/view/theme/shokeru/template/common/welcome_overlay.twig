@@ -4,7 +4,7 @@
                        (data-prefetch-first), решта роликів головної (data-prefetch) — одразу з низьким пріоритетом;
      2. очікування   — ролик одразу йде приглушеним і розмитим, друкується лід; зʼявляється справжній cookie-банер сайту;
      3. перегляд     — відповідь на банер (прийняти / лише необхідні) = дозвіл на звук: ролик грає з початку до кінця зі звуком,
-                       без розмиття; звук заблокували — грає беззвучно; через 2,3 с після прелоадера зʼявляється «Пропустити»;
+                       без розмиття; звук заблокували — грає беззвучно; через 3 с після старту показу зʼявляються «Звук» і «Пропустити»;
      4. вихід        — ролик догрався (або Esc) — накладка їде вниз і відкриває головну.
    Показ: ControllerCommonHome::shouldShowWelcome() — перший візит завжди, далі кілька разів на місяць, ?welcome=1 примусово, ботам ніколи.
    Налаштування: Дизайн → Вітальний екран (welcome_*). #}
@@ -30,5 +30,13 @@
 
   </div>
 
-  <button type="button" class="welcome-skip" data-welcome-skip hidden>{{ text_skip_intro }}</button>
+  {# «Звук» і «Пропустити» (як в autochemicals): плавно зʼявляються через 3 с після старту показу ролика (відлік — у startShow);
+     перша вимикає/вмикає звук ролика (лише коли в ролику є звукова доріжка), друга закриває тизер одразу #}
+  <div class="welcome-controls">
+    <button type="button" class="welcome-sound" data-welcome-sound hidden aria-label="{{ text_sound_off }}" title="{{ text_sound_off }}" data-label-off="{{ text_sound_off }}" data-label-on="{{ text_sound_on }}">
+      <svg class="welcome-sound__on" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+      <svg class="welcome-sound__off" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/></svg>
+    </button>
+    <button type="button" class="welcome-skip" data-welcome-skip hidden>{{ text_skip_intro }}</button>
+  </div>
 </div>

@@ -323,8 +323,9 @@
        1. завантаження — прелоадер із лого вантажить ролик у кеш;
        2. очікування   — ролик іде приглушеним і розмитим, друкується лід, зʼявляється cookie-банер сайту;
        3. перегляд     — відповідь на банер (або будь-яка дія, якщо банера нема) = дозвіл на звук: ролик з початку до кінця
-                         зі звуком і без розмиття; звук заблокували — грає беззвучно, кнопок нема;
-       4. вихід        — ролик догрався або Esc: накладка їде вниз.
+                         зі звуком і без розмиття; звук заблокували — грає беззвучно; через 3 с після старту показу
+                         зʼявляються «Звук» (є лише коли в ролику є звукова доріжка) і «Пропустити» (як в autochemicals);
+       4. вихід        — ролик догрався, «Пропустити» або Esc: накладка їде вниз.
      Поки людина дивиться тизер, у кеш тягнуться ролики першого екрана головної (data-prefetch). */
   function initWelcome() {
     var overlay = document.querySelector('[data-welcome]');
@@ -340,6 +341,7 @@
     var pctEl = overlay.querySelector('[data-welcome-pct]');
     var lead = overlay.querySelector('[data-welcome-type]');
     var skip = overlay.querySelector('[data-welcome-skip]');
+    var soundBtn = overlay.querySelector('[data-welcome-sound]');
     var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var mobile = window.matchMedia && window.matchMedia('(max-width: 767px)').matches;
 
@@ -350,10 +352,17 @@
 
     if (mobileSrc && mobile) vid.src = mobileSrc;
 
+    // «Звук» потрібен лише тоді, коли в обраному ролику є звукова доріжка (data-has-audio ставить контролер)
+    var hasAudio = vid.hasAttribute(mobileSrc && mobile ? 'data-has-audio-mobile' : 'data-has-audio');
+
+    if (soundBtn && !hasAudio) { soundBtn.remove(); soundBtn = null; }
+
     root.classList.add('welcome-lock');
     body.classList.add('welcome-behind', 'welcome-loading');
 
     var closed = false, playing = false, armed = false, pending = false, exitTimer = null;
+    var soundOff = false; // вибір кнопки «Звук»
+    var controlsTimer = null; // 3 с до появи «Звук»/«Пропустити» від старту показу
 
     /* ── 4. вихід ── */
     function close() {
@@ -361,6 +370,7 @@
       closed = true;
 
       if (exitTimer) clearTimeout(exitTimer);
+      if (controlsTimer) { clearTimeout(controlsTimer); controlsTimer = null; }
 
       overlay.classList.add('is-leaving');
       body.classList.add('welcome-behind--out');
@@ -485,13 +495,8 @@
         if (bg && bg.catch) bg.catch(function () {});
 
         typeLead();
-
-        // «Пропустити» — через 2,3 с після того, як відкрився ролик
-        if (skip) setTimeout(function () { if (!closed) { skip.hidden = false; requestAnimationFrame(function () { skip.classList.add('is-visible'); }); } }, 2300);
       }, 300);
     }
-
-    if (skip) skip.addEventListener('click', close);
 
     var videoReady = new Promise(function (resolve) {
       if (vid.readyState >= 2) return resolve();
@@ -514,8 +519,8 @@
     var MOVES = ['pointerdown', 'wheel', 'touchstart', 'keydown'];
 
     function interact(e) {
-      // натиск на «Пропустити» — не команда «грай зі звуком»
-      if (e && e.target && e.target.closest && e.target.closest('[data-welcome-skip]')) return;
+      // натиск на «Пропустити»/«Звук» — не команда «грай зі звуком»
+      if (e && e.target && e.target.closest && e.target.closest('[data-welcome-skip], [data-welcome-sound]')) return;
       if (armed) startShow(); else pending = true;
     }
     function listenMoves() { MOVES.forEach(function (n) { window.addEventListener(n, interact, { passive: true }); }); }
@@ -562,6 +567,9 @@
       playing = true;
       stopMoves();
 
+      // «Звук» і «Пропустити» — повні 3 с від старту показу; один раз на показ
+      controlsTimer = setTimeout(revealControls, 3000);
+
       // тексти йдуть, розмиття сходить, ролик починається з нуля зі звуком і без повтору
       intro.classList.add('is-playing');
       intro.classList.remove('is-blurred');
@@ -569,7 +577,8 @@
       vid.loop = false;
       vid.removeAttribute('loop');
       vid.currentTime = 0;
-      vid.muted = false;
+      // звук — за вибором кнопки «Звук»
+      vid.muted = soundOff;
 
       var started = vid.play();
 
@@ -617,6 +626,60 @@
     vid.addEventListener('error', close);
 
     document.addEventListener('keydown', function (event) { if (event.key === 'Escape') close(); });
+
+    /* «Звук» і «Пропустити»: натискання не має чіпати ролик через загальні слухачі (pointerdown/keydown на window → startShow),
+       тож далі кнопок подія не йде; Esc і Tab пропускаємо — закриття по Esc слухає document */
+    function stopPropagationOn(btn) {
+      if (!btn) return;
+      ['pointerdown', 'touchstart', 'keydown', 'wheel'].forEach(function (name) {
+        btn.addEventListener(name, function (event) {
+          if (event.type === 'keydown' && (event.key === 'Tab' || event.key === 'Escape')) return;
+          event.stopPropagation();
+        }, { passive: true });
+      });
+    }
+
+    function revealControls() {
+      controlsTimer = null;
+      if (closed) return;
+      [soundBtn, skip].forEach(function (btn) {
+        if (!btn) return;
+        btn.hidden = false;
+        requestAnimationFrame(function () { requestAnimationFrame(function () { btn.classList.add('is-visible'); }); });
+      });
+    }
+
+    stopPropagationOn(soundBtn);
+    stopPropagationOn(skip);
+
+    /* «Звук»: під час показу вмикає/вимикає звук одразу. Браузер міг сам приглушити ролик (автоплей без права на звук) —
+       кнопка тоді показує «вимкнено», а клік по ній (жест користувача) звук повертає. */
+    function renderSound() {
+      if (!soundBtn) return;
+      var label = soundBtn.getAttribute(soundOff ? 'data-label-on' : 'data-label-off');
+      soundBtn.classList.toggle('is-muted', soundOff);
+      soundBtn.setAttribute('aria-label', label);
+      soundBtn.setAttribute('title', label);
+    }
+
+    if (soundBtn) {
+      soundBtn.addEventListener('click', function () {
+        soundOff = !soundOff;
+        if (playing) {
+          vid.muted = soundOff;
+          if (!soundOff && vid.paused) keepPlaying();
+        }
+        renderSound();
+      });
+      vid.addEventListener('volumechange', function () {
+        if (!playing) return;
+        soundOff = vid.muted;
+        renderSound();
+      });
+      renderSound();
+    }
+
+    if (skip) skip.addEventListener('click', function () { stopMoves(); close(); });
   }
 })();
 

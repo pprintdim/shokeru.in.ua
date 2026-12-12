@@ -146,7 +146,7 @@ body.welcome-loading .cookie-banner { opacity: 0; pointer-events: none; }
 
 /* ------------------------------------------------------------------ вітальний тизер (welcome, як у hydrophob)
    Стани виставляє js/features.js: .welcome-preloader.is-hidden, .welcome-intro.is-blurred/.is-ready/.is-cta/.is-playing,
-   .welcome-skip.is-visible, .welcome-overlay.is-leaving; html.welcome-lock, body.welcome-behind/--out/welcome-loading. */
+   .welcome-skip/.welcome-sound.is-visible (+ .welcome-sound.is-muted), .welcome-overlay.is-leaving; html.welcome-lock, body.welcome-behind/--out/welcome-loading. */
 html.welcome-lock, html.welcome-lock body { overflow: hidden !important; overscroll-behavior: none; }
 .welcome-overlay {
     position: fixed;
@@ -207,12 +207,20 @@ html.welcome-lock, html.welcome-lock body { overflow: hidden !important; overscr
     animation: welcome-caret .8s steps(1) infinite;
 }
 
-/* «Пропустити»: пігулка справа вгорі (знизу живе cookie-банер), зʼявляється через 2,3 с після прелоадера */
-.welcome-skip {
+/* «Звук» і «Пропустити» (як в autochemicals): один блок справа вгорі (знизу живе cookie-банер), обидві кнопки однакової
+   висоти; зʼявляються через 3 с після старту показу ролика */
+.welcome-controls {
     position: absolute;
     top: max(24px, env(safe-area-inset-top));
     right: 28px;
     z-index: 6;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.welcome-skip,
+.welcome-sound {
+    flex: 0 0 auto;
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -224,8 +232,9 @@ html.welcome-lock, html.welcome-lock body { overflow: hidden !important; overscr
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
     color: #fff;
-    font: 700 13px/1 'Montserrat', sans-serif;
+    font: 700 14px/1 'Montserrat', sans-serif;
     letter-spacing: .12em;
+    white-space: nowrap;
     text-transform: uppercase;
     cursor: pointer;
     opacity: 0;
@@ -240,14 +249,26 @@ html.welcome-lock, html.welcome-lock body { overflow: hidden !important; overscr
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 2l4 4-4 4V2zm5 0l4 4-4 4V2z'/%3E%3C/svg%3E") center / contain no-repeat;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 2l4 4-4 4V2zm5 0l4 4-4 4V2z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-.welcome-skip.is-visible { opacity: 1; transform: none; }
-.welcome-skip:hover { border-color: #C5FF24; color: #C5FF24; background: rgba(20, 22, 22, .65); }
-.welcome-skip:focus-visible { border-color: #C5FF24; box-shadow: none; outline: 1px solid #C5FF24; outline-offset: -1px; }
+.welcome-sound { justify-content: center; width: 44px; height: 44px; padding: 0; }
+.welcome-sound svg { display: block; width: 20px; height: 20px; }
+.welcome-sound .welcome-sound__off,
+.welcome-sound.is-muted .welcome-sound__on { display: none; }
+.welcome-sound.is-muted .welcome-sound__off { display: block; }
+.welcome-skip[hidden],
+.welcome-sound[hidden] { display: none; }
+.welcome-skip.is-visible,
+.welcome-sound.is-visible { opacity: 1; transform: none; }
+.welcome-skip:hover,
+.welcome-sound:hover { border-color: #C5FF24; color: #C5FF24; background: rgba(20, 22, 22, .65); }
+.welcome-skip:focus,
+.welcome-sound:focus { outline: none; }
+.welcome-skip:focus-visible,
+.welcome-sound:focus-visible { border-color: #C5FF24; box-shadow: none; outline: 1px solid #C5FF24; outline-offset: -1px; }
 
 /* вихід: накладка їде вниз, а кадр знову мʼяко розмивається (як у hydrophob) */
 .welcome-overlay.is-leaving .welcome-video { filter: blur(18px) brightness(.5); transform: scale(1.06); transition: filter 1.4s ease, transform 1.6s ease; }
 .welcome-overlay.is-leaving .welcome-intro__content,
-.welcome-overlay.is-leaving .welcome-skip { opacity: 0; transition: opacity .5s ease; }
+.welcome-overlay.is-leaving .welcome-controls { opacity: 0; transition: opacity .5s ease; }
 
 /* сторінка під тизером: розмита, поки він на екрані. <main> відкриває шапка, тому накладка лежить усередині нього —
    фільтр вішаємо на сусідів накладки, а не на сам <main> (інакше fixed-накладка стала б відносною до нього).
@@ -260,14 +281,15 @@ body.welcome-behind .sk-fab { display: none; }
 /* поки прелоадер — cookie-банер чекає; після нього він лежить над тизером */
 body.welcome-loading .cookie-banner { opacity: 0; pointer-events: none; }
 @media (max-width: 767px) {
-    .welcome-skip { top: max(16px, env(safe-area-inset-top)); right: 16px; padding: 0 16px; }
+    .welcome-controls { top: max(16px, env(safe-area-inset-top)); right: 16px; }
+    .welcome-skip { padding: 0 16px; }
     .welcome-intro__descr { padding: 0 8px; }
 }
 @keyframes welcome-pre-in { to { opacity: 1; transform: none; } }
 @keyframes welcome-pre-pulse { 0%, 100% { opacity: .45; transform: scale(.98); } 50% { opacity: 1; transform: scale(1); } }
 @keyframes welcome-caret { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-    .welcome-overlay, .welcome-preloader, .welcome-preloader__inner, .welcome-video, .welcome-skip { transition: none !important; animation: none !important; }
+    .welcome-overlay, .welcome-preloader, .welcome-preloader__inner, .welcome-video, .welcome-skip, .welcome-sound, .welcome-controls { transition: none !important; animation: none !important; }
     .welcome-preloader__inner { opacity: 1; transform: none; }
     .welcome-preloader__logo { animation: none !important; }
     .welcome-intro__eyebrow, .welcome-intro__title, .welcome-intro__descr { transition: none; }
