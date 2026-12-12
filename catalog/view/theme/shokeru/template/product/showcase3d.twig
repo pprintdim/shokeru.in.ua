@@ -52,13 +52,13 @@
 
 {% if cats %}
 {# Категорії (тест на заміну safemode головної): ті самі 3 слайди, але не «фото зліва — текст справа», а сцена як у вітрині:
-   товар великим планом по центру, за ним контурний напис-акцент, вкладки 01/02/03 зверху, заголовок ліворуч, текст і кнопки праворуч.
+   товар великим планом, за ним величезний контурний номер категорії, вкладки 01/02/03 зверху, заголовок ліворуч, текст і кнопки праворуч.
    Перемикання — вкладки, стрілки ←/→ (коли секція на екрані) і свайп; логіка — кінець js/showcase3d.js (data-scc). #}
 <section class="scc" data-scc aria-label="{{ text_cats }}">
   <div class="scc__stage">
     <div class="scc__glow" aria-hidden="true"></div>
     <div class="scc__ghosts" aria-hidden="true">
-      {% for c in cats %}<p class="scc__ghost{{ loop.first ? ' is-active' }}" data-scc-ghost>{{ c.accent }}</p>{% endfor %}
+      {% for c in cats %}<p class="scc__ghost{{ loop.first ? ' is-active' }}" data-scc-ghost>{{ '%02d'|format(loop.index) }}</p>{% endfor %}
     </div>
 
     <div class="scc__tabs" role="tablist">
