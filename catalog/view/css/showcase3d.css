@@ -4,12 +4,12 @@
     --sc3d-ease: cubic-bezier(.4, 0, .2, 1);
     --sc3d-time: 650ms;
     /* еліпс кільця: центр (cx), півосі (rx — вшир, ry — на скільки задні моделі вище передніх), лінія передніх (b0), висоти моделей */
-    --ring-cx: 54%;
-    --ring-rx: 25%;
-    --ring-b0: 14%;
-    --ring-ry: 34%;
-    --ring-hmin: 12%;
-    --ring-hmax: 24%;
+    --ring-cx: 56%;
+    --ring-rx: 30%;
+    --ring-b0: 24%;
+    --ring-ry: 30%;
+    --ring-hmin: 9%;
+    --ring-hmax: 17%;
     position: relative;
     width: 100%;
     overflow: hidden;
