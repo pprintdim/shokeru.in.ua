@@ -1,4 +1,4 @@
-// 3D-вітрина шокерів (product/showcase3d): ролі center/left/right/back крутяться стрілками, клавішами ←/→ і свайпом.
+// 3D-вітрина шокерів (product/showcase3d): центральна модель + кільце з решти товарів, крутяться стрілками, клавішами ←/→ і свайпом.
 // Під час переходу (650 мс) нові натискання ігноруються. Центральна модель трохи повертається за курсором.
 (function () {
 	var root = document.querySelector('[data-sc3d]');
@@ -19,25 +19,26 @@
 	var active = 0;
 	var animating = false;
 
-	var ROLES = ['is-center', 'is-left', 'is-right', 'is-back', 'is-hidden'];
+	var ROLES = ['is-center', 'is-ring'];
 
-	function roleOf(i) {
+	// кільце: усі моделі стоять на еліпсі навколо центральної. JS дає кожній кут (--sin, --depth: 1 — спереду, 0 — позаду),
+	// а позицію, висоту й яскравість рахує CSS з параметрів еліпса (--ring-* у .sc3d, свої на телефоні)
+	function offsetOf(i) {
 		var d = (i - active + count) % count;
 
-		if (d === 0) return 'is-center';
-		if (d === 1) return 'is-right';
-		if (d === count - 1) return 'is-left';
-		if (d === 2) return 'is-back';
-
-		// решта товарів чекає за кадром — інакше 12 моделей злипаються в одну точку «позаду»
-		return 'is-hidden';
+		return d > count / 2 ? d - count : d;
 	}
 
 	function render() {
 		items.forEach(function (item, i) {
-			var role = roleOf(i);
+			var d = offsetOf(i);
+			var role = d === 0 ? 'is-center' : 'is-ring';
+			var a = d * 2 * Math.PI / count;
 
 			ROLES.forEach(function (r) { item.classList.toggle(r, r === role); });
+			item.style.setProperty('--sin', Math.sin(a).toFixed(4));
+			item.style.setProperty('--depth', ((1 + Math.cos(a)) / 2).toFixed(4));
+			item.style.zIndex = d === 0 ? 30 : 20 - Math.abs(d);
 			item.setAttribute('aria-hidden', role === 'is-center' ? 'false' : 'true');
 		});
 
@@ -99,7 +100,7 @@
 		if (e.key === 'ArrowLeft') navigate('prev');
 	});
 
-	// клік по бічній або задній моделі — вона виїжджає в центр
+	// клік по будь-якій моделі кільця — вона виїжджає в центр
 	items.forEach(function (item, i) {
 		item.addEventListener('click', function () {
 			if (!item.classList.contains('is-center')) goTo(i);
