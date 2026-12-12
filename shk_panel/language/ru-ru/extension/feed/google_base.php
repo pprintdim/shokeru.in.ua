@@ -1,26 +1,86 @@
 <?php
-// Heading
-$_['heading_title']          = 'Google Base';
+// Heading / Russian translation (ru-ua)
+$_['heading_title'] = 'Google Base';
+$_['text_extension'] = 'Расширения';
+$_['text_success'] = 'Настройки модуля обновлены!';
+$_['text_edit'] = 'Редактировать';
+$_['text_import'] = 'Скачайте список категорий, <a href="https://support.google.com/merchants/answer/160081?hl=ru" target="_blank" class="alert-link">нажмите здесь</a>, и выберите номер ID файла (.txt). Импортируйте с помощью зелёной кнопки импорта.';
+$_['column_google_category'] = 'Категория Google';
+$_['column_category'] = 'Категория';
+$_['column_action'] = 'Действие';
+$_['entry_google_category'] = 'Категория Google';
+$_['entry_category'] = 'Категории';
+$_['entry_data_feed'] = 'URL канала';
+$_['entry_status'] = 'Статус';
+$_['error_permission'] = 'У Вас нет прав для управления этим модулем!';
+$_['error_upload'] = 'Файл не может быть загружен!';
+$_['error_filetype'] = 'Неверный тип файла!';
+$_['tab_settings'] = 'Настройки';
+$_['tab_profiles'] = 'Профили фида';
+$_['text_profiles_intro'] = 'Профиль — отдельный фид со своими правилами отбора товаров. Подайте в Merchant Center небольшой тестовый фид, а полный оставьте как есть.';
+$_['text_profile_add'] = 'Добавить профиль';
+$_['text_profile_edit'] = 'Редактировать профиль';
+$_['text_profile_none'] = 'Профилей пока нет.';
+$_['text_profile_saved'] = 'Профиль сохранён.';
+$_['text_profile_deleted'] = 'Профиль удалён.';
+$_['text_profile_confirm_delete'] = 'Удалить профиль?';
+$_['text_profile_copied'] = 'Адрес скопирован';
+$_['text_profile_products'] = 'товаров';
+$_['column_profile_name'] = 'Название';
+$_['column_profile_status'] = 'Статус';
+$_['column_profile_count'] = 'Товаров';
+$_['column_profile_url'] = 'Адрес фида';
+$_['column_profile_modified'] = 'Изменено';
+$_['entry_profile_name'] = 'Название';
+$_['entry_profile_slug'] = 'Код в ссылке';
+$_['entry_profile_status'] = 'Профиль включён';
+$_['entry_profile_categories'] = 'Категории';
+$_['entry_profile_subcategories'] = 'С подкатегориями';
+$_['entry_profile_manufacturers'] = 'Производители';
+$_['entry_profile_products'] = 'Отдельные товары';
+$_['entry_profile_import'] = 'Импорт списка';
+$_['entry_profile_exclude'] = 'Исключить';
+$_['entry_profile_exclude_products'] = 'Товары';
+$_['entry_profile_exclude_categories'] = 'Категории (с подкатегориями)';
+$_['entry_profile_filters'] = 'Фильтры';
+$_['entry_only_in_stock'] = 'Только в наличии';
+$_['entry_only_with_image'] = 'Только с фото';
+$_['entry_price_from'] = 'Цена от';
+$_['entry_price_to'] = 'Цена до';
+$_['placeholder_profile_name'] = 'Напр., Merchant — отпугиватели';
+$_['placeholder_filter'] = 'Поиск…';
+$_['placeholder_product_search'] = 'Начните вводить название или модель';
+$_['placeholder_import_list'] = 'ID, модель или SKU — по одному в строке или через запятую / точку с запятой';
+$_['hint_profile_empty'] = 'Если не выбраны ни категории, ни производители, ни товары — в фид пойдёт весь каталог (с учётом исключений и фильтров).';
+$_['hint_profile_slug'] = 'Только a–z, 0–9 и дефис. Это конец адреса фида.';
+$_['hint_profile_count'] = 'Считается без правил Merchant (описание, фото, цена от 5 грн) — реальный фид может быть немного меньше.';
+$_['text_select_all'] = 'Все';
+$_['text_select_none'] = 'Ни одной';
+$_['text_selected'] = 'Выбрано';
+$_['text_import_add'] = 'Добавить к списку';
+$_['text_import_replace'] = 'Заменить список';
+$_['text_import_file'] = 'Файл .txt / .csv';
+$_['text_import_run'] = 'Импортировать';
+$_['text_import_result'] = 'Найдено %s, не найдено %s';
+$_['text_import_unmatched'] = 'Не найдено:';
+$_['text_preview_total'] = 'В фид попадёт: %s товаров';
+$_['text_preview_first'] = 'Первые 20';
+$_['text_preview_empty'] = 'Ничего не попадает под правила.';
+$_['text_feed_all_cron'] = 'Крон для пересборки всех фидов';
+$_['button_profile_save'] = 'Сохранить профиль';
+$_['button_profile_cancel'] = 'Отмена';
+$_['button_copy'] = 'Копировать';
+$_['error_profile_name'] = 'Укажите название профиля!';
+$_['error_profile_slug'] = 'Код: только a–z, 0–9 и дефис (до 60 символов)!';
+$_['error_profile_slug_used'] = 'Профиль с таким кодом уже существует!';
+$_['error_profile_not_found'] = 'Профиль не найден!';
+$_['error_import_empty'] = 'Список пуст!';
 
-// Text
-$_['text_extension']         = 'Расширения';
-$_['text_success']           = 'Настройки успешно изменены!';
-$_['text_edit']              = 'Редактирование';
-$_['text_import']            = 'Скачайте список категорий <a href="https://support.google.com/merchants/answer/160081?hl=ru" target="_blank" class="alert-link">нажмите тут</a> и выберите номер ID из файла (.txt). Импортируйте с помощью зеленой кнопки импорта.';
-
-// Column
-$_['column_google_category'] = 'Google Категория';
-$_['column_category']        = 'Категория';
-$_['column_action']          = 'Действие';
-
-// Entry
-$_['entry_google_category']  = 'Google Категория';
-$_['entry_category']         = 'Категории';
-$_['entry_data_feed']        = 'URL канала';
-$_['entry_status']           = 'Статус';
-
-// Error
-$_['error_permission']       = 'У Вас нет прав для управления этим модулем!';
-$_['error_upload']           = 'Файл не может быть загружен!';
-$_['error_filetype']         = 'Неправильный тип файла!';
-
+// Шокер-сайты: полный фид выключен (Dangerous products в Merchant), слова-исключения профиля
+$_['text_profiles_intro'] = 'Профиль — отдельный фид со своими правилами отбора товаров. В Merchant Center подавайте только профиль «Merchant — дозволені»: электрошокеры, баллончики, дубинки и ножи Google запрещает (Dangerous products).';
+$_['entry_full_feed'] = 'Полный фид';
+$_['help_full_feed'] = 'Выключено — адрес без &profile= (и &exclude=) отдаёт 404. Не включайте без необходимости: полный каталог нарушает правила Merchant об оружии самообороны.';
+$_['help_data_feed'] = 'Адрес полного фида. Работает только когда «Полный фид» включён; для Merchant берите адрес профиля на вкладке «Профили фида».';
+$_['entry_profile_exclude_words'] = 'Слова в названии';
+$_['placeholder_exclude_words'] = 'шокер, баллончик, дубинка…';
+$_['hint_profile_exclude_words'] = 'Через запятую. Товар, в названии которого (на любом языке) есть хоть одно из этих слов или их частей, в профиль не попадёт.';

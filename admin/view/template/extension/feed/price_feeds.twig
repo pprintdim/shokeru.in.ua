@@ -1,0 +1,414 @@
+{{ header }}{{ column_left }}
+<div id="content">
+  <div class="page-header">
+    <div class="container-fluid">
+      <div class="pull-right">
+        <button type="submit" form="form-price-feeds" data-toggle="tooltip" title="{{ button_save }}" class="btn btn-primary"><i class="fa fa-save"></i></button>
+        <a href="{{ cancel }}" data-toggle="tooltip" title="{{ button_cancel }}" class="btn btn-default"><i class="fa fa-reply"></i></a></div>
+      <h1>{{ heading_title }}</h1>
+      <ul class="breadcrumb">
+        {% for breadcrumb in breadcrumbs %}
+        <li><a href="{{ breadcrumb.href }}">{{ breadcrumb.text }}</a></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  <div class="container-fluid" id="pf-page">
+<style>
+#pf-page { font-size: 13px; }
+#pf-page .help-block, #pf-page .pf-hint { font-size: 13px; color: #666; }
+#pf-page .pf-hint { margin: 0 0 12px; }
+#pf-page .pf-intro { margin-bottom: 16px; color: #555; }
+#pf-page .pf-card .panel-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+#pf-page .pf-card .panel-title { font-size: 17px; font-weight: 600; }
+#pf-page .pf-format { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 10px; background: #eef2f7; color: #4a5563; font-size: 12px; font-weight: 400; vertical-align: middle; }
+#pf-page .pf-switch { margin: 0; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; }
+#pf-page .pf-switch input { width: 18px; height: 18px; margin: 0; }
+#pf-page .pf-card.pf-off .panel-heading { background: #f7f7f7; }
+#pf-page .pf-card.pf-off .panel-title { color: #888; }
+#pf-page .pf-mono { font-family: Menlo, Consolas, monospace; font-size: 12px; }
+#pf-page .pf-actions { margin: 12px 0 14px; display: flex; flex-wrap: wrap; gap: 8px; }
+#pf-page .pf-actions .btn { min-height: 36px; }
+#pf-page .pf-dl { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 0 0 8px; }
+#pf-page .pf-dl dt { font-size: 12px; font-weight: 400; color: #777; text-transform: uppercase; letter-spacing: .03em; }
+#pf-page .pf-dl dd { font-size: 14px; font-weight: 600; }
+#pf-page .pf-dl dd.pf-big { font-size: 20px; line-height: 1.1; }
+#pf-page .pf-why { margin-top: 4px; line-height: 2; }
+#pf-page .pf-why-title { color: #666; margin-right: 4px; }
+#pf-page .pf-chip { display: inline-block; margin: 0 6px 4px 0; padding: 0 10px; border-radius: 12px; background: #f1f4f8; border: 1px solid #dfe5ec; font-size: 12px; line-height: 24px; white-space: nowrap; }
+#pf-page .pf-stale { color: #a26b00; margin: 0 0 6px; }
+#pf-page .pf-empty { color: #777; margin: 0; }
+#pf-page .pf-result { margin-top: 10px; }
+#pf-page .pf-result .alert { margin-bottom: 0; }
+#pf-page details.pf-more { margin-top: 14px; border-top: 1px solid #eee; padding-top: 10px; }
+#pf-page details.pf-more > summary { cursor: pointer; font-weight: 600; color: #1e91cf; min-height: 36px; line-height: 36px; }
+#pf-page details.pf-more[open] > summary { margin-bottom: 8px; }
+#pf-page .pf-field { margin-bottom: 12px; }
+#pf-page .pf-field label.control-label { font-weight: 600; margin-bottom: 4px; }
+#pf-page .pf-tree-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; }
+#pf-page .pf-tree-tools input[type=search] { width: 240px; max-width: 100%; }
+#pf-page .pf-count { color: #666; }
+#pf-page .pf-tree { border: 1px solid #ddd; border-radius: 3px; max-height: 280px; overflow-y: auto; padding: 4px 8px; background: #fff; }
+#pf-page .pf-row { display: block; margin: 0; padding: 3px 0; font-weight: 400; cursor: pointer; }
+#pf-page .pf-row input { margin: 0 6px 0 0; vertical-align: -2px; }
+#pf-page .pf-row.pf-implied { color: #a0a0a0; }
+#pf-page .pf-row.pf-implied::after { content: " — " attr(data-implied); font-size: 12px; }
+#pf-page .pf-l1 { padding-left: 18px; } #pf-page .pf-l2 { padding-left: 36px; } #pf-page .pf-l3 { padding-left: 54px; }
+#pf-page .pf-l4 { padding-left: 72px; } #pf-page .pf-l5 { padding-left: 90px; } #pf-page .pf-l6 { padding-left: 108px; }
+#pf-page .pf-cron { background: #f7f9fb; border: 1px solid #e1e7ee; border-radius: 3px; padding: 12px 14px; }
+#pf-page .pf-cron h4 { margin: 0 0 8px; font-weight: 600; font-size: 15px; }
+/* Фокус і ховер — ОДИН контур: рамка міняє колір, обвідка лягає точно на неї, без тіні-ореолу */
+#pf-page .form-control:focus, #pf-page .form-control:hover:focus { border-color: #1e91cf; box-shadow: none; outline: 1px solid #1e91cf; outline-offset: -1px; }
+#pf-page .btn:focus, #pf-page .btn:active:focus, #pf-page .btn.active:focus { box-shadow: none; outline: 1px solid #1e91cf; outline-offset: -1px; }
+#pf-page input[type=checkbox]:focus { outline: 1px solid #1e91cf; outline-offset: 1px; }
+#pf-page details.pf-more > summary:focus { outline: 1px solid #1e91cf; outline-offset: 2px; }
+@media (max-width: 767px) {
+  #pf-page .pf-tree-tools input[type=search] { width: 100%; }
+}
+</style>
+    {% if error_warning %}
+    <div class="alert alert-danger alert-dismissible"><i class="fa fa-exclamation-circle"></i> {{ error_warning }}
+      <button type="button" class="close" data-dismiss="alert">&times;</button>
+    </div>
+    {% endif %}
+    {% if success %}
+    <div class="alert alert-success alert-dismissible"><i class="fa fa-check-circle"></i> {{ success }}
+      <button type="button" class="close" data-dismiss="alert">&times;</button>
+    </div>
+    {% endif %}
+    <div class="panel panel-default">
+      <div class="panel-heading">
+        <h3 class="panel-title"><i class="fa fa-pencil"></i> {{ text_edit }}</h3>
+      </div>
+      <div class="panel-body">
+        <form action="{{ action }}" method="post" enctype="multipart/form-data" id="form-price-feeds" class="form-horizontal">
+          <div class="form-group">
+            <label class="col-sm-2 control-label" for="input-status">{{ entry_status }}</label>
+            <div class="col-sm-10">
+              <select name="feed_price_feeds_status" id="input-status" class="form-control">
+                {% if feed_price_feeds_status %}
+                <option value="1" selected="selected">{{ text_enabled }}</option>
+                <option value="0">{{ text_disabled }}</option>
+                {% else %}
+                <option value="1">{{ text_enabled }}</option>
+                <option value="0" selected="selected">{{ text_disabled }}</option>
+                {% endif %}
+              </select>
+              <span class="help-block">{{ help_status }}</span>
+            </div>
+          </div>
+
+          <ul class="nav nav-tabs">
+            <li class="active"><a href="#tab-platforms" data-toggle="tab">{{ tab_platforms }}</a></li>
+            <li><a href="#tab-filters" data-toggle="tab">{{ tab_filters }}</a></li>
+          </ul>
+          <div class="tab-content" style="padding-top: 16px;">
+
+            <div class="tab-pane active" id="tab-platforms">
+              <p class="pf-intro">{{ text_feeds_intro }}</p>
+              <div class="row">
+                {% for p in platforms %}
+                <div class="col-lg-6">
+                  <div class="panel panel-default pf-card{% if not p.settings.status %} pf-off{% endif %}" id="pf-card-{{ p.code }}">
+                    <div class="panel-heading">
+                      <h3 class="panel-title">{{ p.title }} <span class="pf-format">{{ p.format }}</span></h3>
+                      <label class="pf-switch"><input type="checkbox" name="feed_price_feeds_platforms[{{ p.code }}][status]" value="1" data-pf-toggle="{{ p.code }}"{% if p.settings.status %} checked="checked"{% endif %} /> {{ entry_platform_status }}</label>
+                    </div>
+                    <div class="panel-body">
+                      <p class="pf-hint">{{ p.hint }}</p>
+
+                      <label class="control-label" for="pf-url-{{ p.code }}">{{ entry_feed_url }}</label>
+                      <div class="input-group">
+                        <input type="text" id="pf-url-{{ p.code }}" class="form-control pf-mono" value="{{ p.url|e('html_attr') }}" readonly="readonly" />
+                        <span class="input-group-btn"><button type="button" class="btn btn-default" data-pf-copy="#pf-url-{{ p.code }}"><i class="fa fa-copy"></i> {{ button_copy }}</button></span>
+                      </div>
+
+                      <div class="pf-actions">
+                        <a href="{{ p.view_url|e('html_attr') }}" target="_blank" rel="noopener" class="btn btn-default"><i class="fa fa-eye"></i> {{ button_view }}</a>
+                        <a href="{{ p.xml_url|e('html_attr') }}" target="_blank" rel="noopener" class="btn btn-default"><i class="fa fa-code"></i> {{ button_xml }}</a>
+                        <button type="button" class="btn btn-primary" data-pf-rebuild="{{ p.code }}"><i class="fa fa-refresh"></i> {{ button_rebuild }}</button>
+                      </div>
+
+                      <div class="pf-stats" id="pf-stats-{{ p.code }}">{{ p.stats }}</div>
+                      <div class="pf-result" id="pf-result-{{ p.code }}"></div>
+
+                      <details class="pf-more"{% if errors['shipping_days_' ~ p.code] or errors['max_images_' ~ p.code] %} open="open"{% endif %}>
+                        <summary>{{ text_platform_settings }}</summary>
+
+                        <div class="row">
+                          <div class="col-sm-4 pf-field">
+                            <label class="control-label" for="pf-{{ p.code }}-utm-source">{{ entry_utm_source }}</label>
+                            <input type="text" id="pf-{{ p.code }}-utm-source" name="feed_price_feeds_platforms[{{ p.code }}][utm_source]" value="{{ p.settings.utm_source }}" class="form-control" maxlength="100" />
+                          </div>
+                          <div class="col-sm-4 pf-field">
+                            <label class="control-label" for="pf-{{ p.code }}-utm-medium">{{ entry_utm_medium }}</label>
+                            <input type="text" id="pf-{{ p.code }}-utm-medium" name="feed_price_feeds_platforms[{{ p.code }}][utm_medium]" value="{{ p.settings.utm_medium }}" class="form-control" maxlength="100" />
+                          </div>
+                          <div class="col-sm-4 pf-field">
+                            <label class="control-label" for="pf-{{ p.code }}-utm-campaign">{{ entry_utm_campaign }}</label>
+                            <input type="text" id="pf-{{ p.code }}-utm-campaign" name="feed_price_feeds_platforms[{{ p.code }}][utm_campaign]" value="{{ p.settings.utm_campaign }}" class="form-control" maxlength="100" />
+                          </div>
+                        </div>
+                        <p class="help-block" style="margin-top: -6px;">{{ help_utm }}</p>
+
+                        <div class="row">
+                          <div class="col-sm-6 pf-field">
+                            <label class="control-label" for="pf-{{ p.code }}-shop-name">{% if p.code == 'hotline' %}{{ entry_firm_name }}{% else %}{{ entry_shop_name }}{% endif %}</label>
+                            <input type="text" id="pf-{{ p.code }}-shop-name" name="feed_price_feeds_platforms[{{ p.code }}][shop_name]" value="{{ p.settings.shop_name }}" class="form-control" maxlength="255" />
+                          </div>
+                          {% if p.code in ['prom', 'ekatalog'] %}
+                          <div class="col-sm-6 pf-field">
+                            <label class="control-label" for="pf-{{ p.code }}-company">{{ entry_company }}</label>
+                            <input type="text" id="pf-{{ p.code }}-company" name="feed_price_feeds_platforms[{{ p.code }}][company]" value="{{ p.settings.company }}" class="form-control" maxlength="255" />
+                          </div>
+                          {% else %}
+                          <input type="hidden" name="feed_price_feeds_platforms[{{ p.code }}][company]" value="{{ p.settings.company }}" />
+                          {% endif %}
+                          {% if p.code == 'hotline' %}
+                          <div class="col-sm-6 pf-field">
+                            <label class="control-label" for="pf-hotline-firm-id">{{ entry_firm_id }}</label>
+                            <input type="text" id="pf-hotline-firm-id" name="feed_price_feeds_platforms[hotline][firm_id]" value="{{ p.settings.firm_id }}" class="form-control" maxlength="32" />
+                            <span class="help-block">{{ help_firm_id }}</span>
+                          </div>
+                          <div class="col-sm-6 pf-field{% if errors.shipping_days_hotline %} has-error{% endif %}">
+                            <label class="control-label" for="pf-hotline-shipping">{{ entry_shipping_days }}</label>
+                            <input type="text" id="pf-hotline-shipping" name="feed_price_feeds_platforms[hotline][shipping_days]" value="{{ p.settings.shipping_days }}" class="form-control" maxlength="2" inputmode="numeric" />
+                            {% if errors.shipping_days_hotline %}<div class="text-danger">{{ errors.shipping_days_hotline }}</div>{% endif %}
+                            <span class="help-block">{{ help_shipping_days }}</span>
+                          </div>
+                          {% else %}
+                          <input type="hidden" name="feed_price_feeds_platforms[{{ p.code }}][firm_id]" value="{{ p.settings.firm_id }}" />
+                          <input type="hidden" name="feed_price_feeds_platforms[{{ p.code }}][shipping_days]" value="{{ p.settings.shipping_days }}" />
+                          {% endif %}
+                          <div class="col-sm-6 pf-field{% if errors['max_images_' ~ p.code] %} has-error{% endif %}">
+                            <label class="control-label" for="pf-{{ p.code }}-images">{{ entry_platform_max_images }}</label>
+                            <input type="text" id="pf-{{ p.code }}-images" name="feed_price_feeds_platforms[{{ p.code }}][max_images]" value="{{ p.settings.max_images }}" placeholder="{{ feed_price_feeds_max_images|e('html_attr') }}" class="form-control" maxlength="2" inputmode="numeric" />
+                            {% if errors['max_images_' ~ p.code] %}<div class="text-danger">{{ errors['max_images_' ~ p.code] }}</div>{% endif %}
+                            <span class="help-block">{{ help_platform_max_images }}</span>
+                          </div>
+                        </div>
+
+                        <div class="checkbox pf-field">
+                          <label><input type="checkbox" name="feed_price_feeds_platforms[{{ p.code }}][out_of_stock]" value="1"{% if p.settings.out_of_stock %} checked="checked"{% endif %} /> {{ entry_out_of_stock }}</label>
+                          <span class="help-block">{{ help_out_of_stock }}</span>
+                        </div>
+
+                        <label class="control-label">{{ entry_platform_exclude }}</label>
+                        <div class="pf-tree-wrap">
+                          <div class="pf-tree-tools">
+                            <input type="search" class="form-control input-sm" data-pf-filter placeholder="{{ placeholder_filter|e('html_attr') }}" aria-label="{{ placeholder_filter|e('html_attr') }}" />
+                            <button type="button" class="btn btn-default btn-sm" data-pf-none>{{ text_select_none }}</button>
+                            <span class="pf-count" data-pf-count></span>
+                          </div>
+                          <div class="pf-tree">
+                            {% for c in categories %}
+                            <label class="pf-row pf-l{{ c.level > 6 ? 6 : c.level }}" data-level="{{ c.level }}" data-text="{{ c.search|e('html_attr') }}"><input type="checkbox" name="feed_price_feeds_platforms[{{ p.code }}][exclude_categories][]" value="{{ c.id }}"{% if c.id in p.settings.exclude_categories %} checked="checked"{% endif %} />{{ c.name|e }}</label>
+                            {% endfor %}
+                          </div>
+                        </div>
+                      </details>
+                    </div>
+                  </div>
+                </div>
+                {% if loop.index is even %}<div class="clearfix visible-lg-block"></div>{% endif %}
+                {% endfor %}
+              </div>
+
+              <div class="pf-cron">
+                <h4><i class="fa fa-clock-o"></i> {{ text_cron }}</h4>
+                <p class="help-block" style="margin-top: 0;">{{ help_cron }}</p>
+                <div class="input-group pf-field">
+                  <input type="text" id="pf-cron-url" class="form-control pf-mono" value="{{ cron_url|e('html_attr') }}" readonly="readonly" />
+                  <span class="input-group-btn"><button type="button" class="btn btn-default" data-pf-copy="#pf-cron-url"><i class="fa fa-copy"></i> {{ button_copy }}</button></span>
+                </div>
+                <div class="input-group">
+                  <input type="text" id="pf-cron-line" class="form-control pf-mono" value="{{ cron_line|e('html_attr') }}" readonly="readonly" />
+                  <span class="input-group-btn"><button type="button" class="btn btn-default" data-pf-copy="#pf-cron-line"><i class="fa fa-copy"></i> {{ button_copy }}</button></span>
+                </div>
+                <p class="help-block" style="margin-bottom: 0;">{{ text_cron_note }}</p>
+              </div>
+            </div>
+
+            <div class="tab-pane" id="tab-filters">
+              <div class="form-group">
+                <label class="col-sm-2 control-label" for="input-only-in-stock">{{ entry_only_in_stock }}</label>
+                <div class="col-sm-10">
+                  <div class="checkbox"><label><input type="checkbox" name="feed_price_feeds_only_in_stock" id="input-only-in-stock" value="1"{% if feed_price_feeds_only_in_stock %} checked="checked"{% endif %} /> {{ text_yes }}</label></div>
+                  <span class="help-block">{{ help_only_in_stock }}</span>
+                </div>
+              </div>
+              <div class="form-group{% if errors.min_price %} has-error{% endif %}">
+                <label class="col-sm-2 control-label" for="input-min-price">{{ entry_min_price }}</label>
+                <div class="col-sm-10">
+                  <input type="text" name="feed_price_feeds_min_price" id="input-min-price" value="{{ feed_price_feeds_min_price }}" class="form-control" style="max-width: 200px;" inputmode="decimal" />
+                  {% if errors.min_price %}<div class="text-danger">{{ errors.min_price }}</div>{% endif %}
+                  <span class="help-block">{{ help_min_price }}</span>
+                </div>
+              </div>
+              <div class="form-group{% if errors.max_images %} has-error{% endif %}">
+                <label class="col-sm-2 control-label" for="input-max-images">{{ entry_max_images }}</label>
+                <div class="col-sm-10">
+                  <input type="text" name="feed_price_feeds_max_images" id="input-max-images" value="{{ feed_price_feeds_max_images }}" class="form-control" style="max-width: 200px;" inputmode="numeric" maxlength="2" />
+                  {% if errors.max_images %}<div class="text-danger">{{ errors.max_images }}</div>{% endif %}
+                  <span class="help-block">{{ help_max_images }}</span>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="col-sm-2 control-label">{{ entry_exclude_categories }}</label>
+                <div class="col-sm-10">
+                  <div class="pf-tree-wrap">
+                    <div class="pf-tree-tools">
+                      <input type="search" class="form-control input-sm" data-pf-filter placeholder="{{ placeholder_filter|e('html_attr') }}" aria-label="{{ placeholder_filter|e('html_attr') }}" />
+                      <button type="button" class="btn btn-default btn-sm" data-pf-none>{{ text_select_none }}</button>
+                      <span class="pf-count" data-pf-count></span>
+                    </div>
+                    <div class="pf-tree">
+                      {% for c in categories %}
+                      <label class="pf-row pf-l{{ c.level > 6 ? 6 : c.level }}" data-level="{{ c.level }}" data-text="{{ c.search|e('html_attr') }}"><input type="checkbox" name="feed_price_feeds_exclude_categories[]" value="{{ c.id }}"{% if c.id in feed_price_feeds_exclude_categories %} checked="checked"{% endif %} />{{ c.name|e }}</label>
+                      {% endfor %}
+                    </div>
+                  </div>
+                  <span class="help-block">{{ help_exclude_categories }}</span>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="col-sm-2 control-label">{{ entry_exclude_manufacturers }}</label>
+                <div class="col-sm-10">
+                  <div class="pf-tree-wrap">
+                    <div class="pf-tree-tools">
+                      <input type="search" class="form-control input-sm" data-pf-filter placeholder="{{ placeholder_filter|e('html_attr') }}" aria-label="{{ placeholder_filter|e('html_attr') }}" />
+                      <button type="button" class="btn btn-default btn-sm" data-pf-none>{{ text_select_none }}</button>
+                      <span class="pf-count" data-pf-count></span>
+                    </div>
+                    <div class="pf-tree">
+                      {% for m in manufacturers %}
+                      <label class="pf-row" data-level="0" data-text="{{ m.search|e('html_attr') }}"><input type="checkbox" name="feed_price_feeds_exclude_manufacturers[]" value="{{ m.id }}"{% if m.id in feed_price_feeds_exclude_manufacturers %} checked="checked"{% endif %} />{{ m.name|e }}</label>
+                      {% else %}
+                      <p class="pf-empty">{{ text_no_manufacturers }}</p>
+                      {% endfor %}
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="col-sm-2 control-label" for="input-exclude-products">{{ entry_exclude_products }}</label>
+                <div class="col-sm-10">
+                  <textarea name="feed_price_feeds_exclude_products" id="input-exclude-products" rows="4" class="form-control pf-mono" placeholder="123, 456, 789">{{ feed_price_feeds_exclude_products }}</textarea>
+                  <span class="help-block">{{ help_exclude_products }}</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+<script type="text/javascript"><!--
+(function() {
+  var TOKEN = '{{ user_token|e('js') }}';
+  var T = {
+    copied: '{{ text_copied|e('js') }}',
+    rebuilding: '{{ text_rebuilding|e('js') }}',
+    unsaved: '{{ text_unsaved|e('js') }}',
+    selected: '{{ text_selected|e('js') }}',
+    implied: '{{ text_implied|e('js') }}'
+  };
+  var $page = $('#pf-page');
+  var dirty = false;
+
+  function notice($box, type, text) {
+    $box.empty().append($('<div class="alert alert-' + type + '"></div>').text(text).prepend('<i class="fa fa-' + (type == 'success' ? 'check' : 'exclamation') + '-circle"></i> '));
+  }
+
+  // копіювання адреси
+  $page.on('click', '[data-pf-copy]', function() {
+    var $input = $($(this).attr('data-pf-copy')), $btn = $(this), value = $input.val();
+    $input[0].select();
+    try { document.execCommand('copy'); } catch (e) {}
+    if (navigator.clipboard) { navigator.clipboard.writeText(value).catch(function() {}); }
+    var html = $btn.html();
+    $btn.html('<i class="fa fa-check"></i> ' + T.copied);
+    setTimeout(function() { $btn.html(html); }, 1400);
+  });
+
+  // перемикач майданчика — лише візуально, зберігається кнопкою «Зберегти»
+  $page.on('change', '[data-pf-toggle]', function() {
+    $('#pf-card-' + $(this).attr('data-pf-toggle')).toggleClass('pf-off', !this.checked);
+  });
+
+  $('#form-price-feeds').on('change input', 'input, select, textarea', function(e) {
+    if (!$(e.target).is('[data-pf-filter], .pf-mono[readonly]')) { dirty = true; }
+  });
+
+  // дерева чекбоксів: фільтр, «зняти всі», лічильник; дочірні вибраної категорії підсвічуються як виключені разом з нею
+  function refreshTree($wrap) {
+    var parentLevel = null, count = 0;
+    $wrap.find('.pf-row').each(function() {
+      var level = parseInt($(this).attr('data-level'), 10) || 0, checked = $(this).find('input')[0].checked;
+      if (parentLevel !== null && level <= parentLevel) { parentLevel = null; }
+      var implied = parentLevel !== null;
+      $(this).toggleClass('pf-implied', implied).attr('data-implied', implied ? T.implied : null);
+      if (checked) { count++; if (parentLevel === null) { parentLevel = level; } }
+    });
+    $wrap.find('[data-pf-count]').text(count ? T.selected.replace('%s', count) : '');
+  }
+
+  $page.find('.pf-tree-wrap').each(function() { refreshTree($(this)); });
+
+  $page.on('change', '.pf-tree input', function() { refreshTree($(this).closest('.pf-tree-wrap')); });
+
+  $page.on('input', '[data-pf-filter]', function() {
+    var q = $.trim(this.value).toLowerCase();
+    $(this).closest('.pf-tree-wrap').find('.pf-row').each(function() {
+      $(this).toggle(q === '' || $(this).attr('data-text').indexOf(q) !== -1);
+    });
+  });
+
+  $page.on('keydown', '[data-pf-filter]', function(e) { if (e.keyCode == 13) { e.preventDefault(); } });
+
+  $page.on('click', '[data-pf-none]', function() {
+    var $wrap = $(this).closest('.pf-tree-wrap');
+    $wrap.find('.pf-row:visible input').prop('checked', false);
+    dirty = true;
+    refreshTree($wrap);
+  });
+
+  // «Перебудувати зараз»: адмінка просить каталог зібрати фід; якщо сервер не зміг достукатись до сайту — браузер робить це сам
+  function done(code, json) {
+    var $result = $('#pf-result-' + code);
+    if (json.html) { $('#pf-stats-' + code).html(json.html); }
+    if (json.success) { notice($result, 'success', json.success + (dirty ? ' ' + T.unsaved : '')); }
+    else if (json.error) { notice($result, 'danger', json.error); }
+  }
+
+  $page.on('click', '[data-pf-rebuild]', function() {
+    var $btn = $(this), code = $btn.attr('data-pf-rebuild'), html = $btn.html();
+    var $result = $('#pf-result-' + code).empty();
+    var reset = function() { $btn.prop('disabled', false).html(html); };
+
+    $btn.prop('disabled', true).html('<i class="fa fa-circle-o-notch fa-spin"></i> ' + T.rebuilding);
+
+    $.ajax({
+      url: 'index.php?route=extension/feed/price_feeds/rebuild&user_token=' + TOKEN + '&for=' + encodeURIComponent(code),
+      type: 'post', dataType: 'json', timeout: 1800000
+    }).done(function(json) {
+      if (json.direct) {
+        $.ajax({ url: json.direct, dataType: 'json', timeout: 1800000, cache: false }).done(function(direct) {
+          if (direct && direct.success) {
+            $.getJSON('index.php?route=extension/feed/price_feeds/statsBlock&user_token=' + TOKEN + '&for=' + encodeURIComponent(code), function(block) { done(code, block); }).always(reset);
+          } else { reset(); done(code, json); }
+        }).fail(function() { reset(); done(code, json); });
+        return;
+      }
+      reset();
+      done(code, json);
+    }).fail(function(xhr, status, error) {
+      reset();
+      notice($result, 'danger', (error || status) + ' ' + (xhr.status || ''));
+    });
+  });
+})();
+//--></script>
+</div>
+{{ footer }}

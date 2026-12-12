@@ -149,6 +149,15 @@ class ControllerExtensionFeedGoogleSitemap extends Controller {
 		$output  = '<?xml version="1.0" encoding="UTF-8"?>';
 		$output .= $this->openUrlset();
 
+		// lastmod категорії = найсвіжіша з дат: сама категорія або будь-який активний товар її гілки
+		$this->category_lastmod = array();
+
+		$query = $this->db->query("SELECT cp.path_id AS category_id, MAX(p.date_modified) AS lastmod FROM " . DB_PREFIX . "category_path cp JOIN " . DB_PREFIX . "product_to_category pc ON (pc.category_id = cp.category_id) JOIN " . DB_PREFIX . "product p ON (p.product_id = pc.product_id AND p.status = '1') GROUP BY cp.path_id");
+
+		foreach ($query->rows as $row) {
+			$this->category_lastmod[(int)$row['category_id']] = (string)$row['lastmod'];
+		}
+
 		$output .= $this->getCategories(0);
 
 		$output .= "\n</urlset>";
@@ -282,13 +291,18 @@ class ControllerExtensionFeedGoogleSitemap extends Controller {
 		return $output;
 	}
 
+	private $category_lastmod = array();
+
 	protected function getCategories($parent_id) {
 		$output = '';
 
 		foreach ($this->model_catalog_category->getCategories($parent_id) as $result) {
+			$lastmod = max(isset($result['date_modified']) ? (string)$result['date_modified'] : '', isset($this->category_lastmod[(int)$result['category_id']]) ? $this->category_lastmod[(int)$result['category_id']] : '');
+
 			$output .= $this->localizedUrlXml('product/category', ['path' => $result['category_id']], [
 				'changefreq' => 'weekly',
-				'priority'   => '0.8'
+				'priority'   => '0.8',
+				'lastmod'    => ($lastmod !== '' && strpos($lastmod, '0000') !== 0 && strtotime($lastmod) > 0) ? date('Y-m-d\TH:i:sP', strtotime($lastmod)) : ''
 			]);
 
 			$output .= $this->getCategories($result['category_id']);
