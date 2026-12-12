@@ -238,7 +238,7 @@
     .sc3d__ghost { top: 30%; -webkit-text-stroke-width: 1px; }
     .sc3d__panel { bottom: 10vh; width: 120vw; }
     .sc3d-item.is-center { bottom: 26%; height: 56%; }
-    .sc3d { --ring-cx: 50%; --ring-rx: 38%; --ring-b0: 30%; --ring-ry: 22%; --ring-hmin: 8%; --ring-hmax: 15%; }
+    .sc3d { --ring-cx: 50%; --ring-rx: 40%; --ring-b0: 32%; --ring-ry: 20%; --ring-hmin: 5%; --ring-hmax: 10%; }
     .sc3d-item--photo.is-center { bottom: 30%; height: 34%; }
     .sc3d__info { left: 16px; right: 16px; bottom: 24px; max-width: none; }
     .sc3d__name { font-size: 16px; margin-bottom: 4px; }
