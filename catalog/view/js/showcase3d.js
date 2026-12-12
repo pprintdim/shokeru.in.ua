@@ -91,7 +91,8 @@
 	var visible = true;
 
 	if ('IntersectionObserver' in window) {
-		new IntersectionObserver(function (entries) { visible = entries[0].isIntersecting; }).observe(root);
+		// стрілки — лише секції, що займає більшу частину екрана (під вітриною стоїть секція категорій зі своїми стрілками)
+		new IntersectionObserver(function (entries) { visible = entries[0].intersectionRatio > .5; }, { threshold: [0, .5, 1] }).observe(root);
 	}
 
 	document.addEventListener('keydown', function (e) {
@@ -185,4 +186,68 @@
 			pre.src = img.src;
 		}
 	});
+})();
+
+// Секція категорій (data-scc, тест на заміну safemode головної): вкладки 01/02/03, стрілки ←/→ коли секція на екрані, свайп.
+(function () {
+	var root = document.querySelector('[data-scc]');
+
+	if (!root) return;
+
+	var tabs = Array.prototype.slice.call(root.querySelectorAll('[data-scc-tab]'));
+	var slides = Array.prototype.slice.call(root.querySelectorAll('[data-scc-slide]'));
+	var ghosts = Array.prototype.slice.call(root.querySelectorAll('[data-scc-ghost]'));
+	var count = slides.length;
+	var active = 0;
+
+	if (count < 2) return;
+
+	function go(i) {
+		i = (i + count) % count;
+
+		if (i === active) return;
+		active = i;
+
+		slides.forEach(function (slide, k) {
+			var on = k === i;
+
+			slide.classList.toggle('is-active', on);
+			slide.setAttribute('aria-hidden', on ? 'false' : 'true');
+			Array.prototype.forEach.call(slide.querySelectorAll('.scc__more'), function (a) { a.tabIndex = on ? 0 : -1; });
+		});
+		tabs.forEach(function (tab, k) {
+			tab.classList.toggle('is-active', k === i);
+			tab.setAttribute('aria-selected', k === i ? 'true' : 'false');
+		});
+		ghosts.forEach(function (g, k) { g.classList.toggle('is-active', k === i); });
+	}
+
+	tabs.forEach(function (tab, k) {
+		tab.addEventListener('click', function () { go(k); });
+	});
+
+	var visible = false;
+
+	if ('IntersectionObserver' in window) {
+		new IntersectionObserver(function (entries) { visible = entries[0].intersectionRatio > .5; }, { threshold: [0, .5, 1] }).observe(root);
+	}
+
+	document.addEventListener('keydown', function (e) {
+		if (!visible || e.defaultPrevented || /input|textarea|select/i.test((e.target && e.target.tagName) || '')) return;
+		if (e.key === 'ArrowRight') { go(active + 1); if (root.contains(document.activeElement) && document.activeElement.hasAttribute('data-scc-tab')) tabs[active].focus(); }
+		if (e.key === 'ArrowLeft') { go(active - 1); if (root.contains(document.activeElement) && document.activeElement.hasAttribute('data-scc-tab')) tabs[active].focus(); }
+	});
+
+	var x0 = null;
+
+	root.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+	root.addEventListener('touchend', function (e) {
+		if (x0 === null) return;
+
+		var dx = e.changedTouches[0].clientX - x0;
+
+		x0 = null;
+
+		if (Math.abs(dx) > 50) go(dx < 0 ? active + 1 : active - 1);
+	}, { passive: true });
 })();

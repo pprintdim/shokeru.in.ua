@@ -48,6 +48,47 @@
     </div>
   </div>
 </section>
-<script src="{{ script }}" defer></script>
 {% endif %}
+
+{% if cats %}
+{# Категорії (тест на заміну safemode головної): ті самі 3 слайди, але не «фото зліва — текст справа», а сцена як у вітрині:
+   товар великим планом по центру, за ним контурний напис-акцент, вкладки 01/02/03 зверху, заголовок ліворуч, текст і кнопки праворуч.
+   Перемикання — вкладки, стрілки ←/→ (коли секція на екрані) і свайп; логіка — кінець js/showcase3d.js (data-scc). #}
+<section class="scc" data-scc aria-label="{{ text_cats }}">
+  <div class="scc__stage">
+    <div class="scc__glow" aria-hidden="true"></div>
+    <div class="scc__ghosts" aria-hidden="true">
+      {% for c in cats %}<p class="scc__ghost{{ loop.first ? ' is-active' }}" data-scc-ghost>{{ c.accent }}</p>{% endfor %}
+    </div>
+
+    <div class="scc__tabs" role="tablist">
+      {% for c in cats %}
+      <button type="button" role="tab" class="scc__tab{{ loop.first ? ' is-active' }}" id="scc-tab-{{ loop.index }}" aria-controls="scc-panel-{{ loop.index }}" aria-selected="{{ loop.first ? 'true' : 'false' }}" data-scc-tab>
+        <span class="scc__num">{{ '%02d'|format(loop.index) }}</span>
+        <span class="scc__tab-name">{{ c.name }}</span>
+      </button>
+      {% endfor %}
+    </div>
+
+    {% for c in cats %}
+    <article class="scc__slide{{ loop.first ? ' is-active' }}" id="scc-panel-{{ loop.index }}" role="tabpanel" aria-labelledby="scc-tab-{{ loop.index }}" data-scc-slide{% if not loop.first %} aria-hidden="true"{% endif %}>
+      <h2 class="title scc__title">{{ c.name }}<span>{{ c.accent }}</span></h2>
+      {% if c.image %}
+      <a class="scc__media" href="{{ c.link ?: '#' }}" tabindex="-1" aria-hidden="true">
+        <img src="{{ c.image }}" alt="" loading="lazy" decoding="async" draggable="false">
+      </a>
+      {% endif %}
+      <div class="scc__text">
+        {% for p in c.paras %}<p class="scc__p{{ loop.first ? ' scc__p--lead' }}">{{ p }}</p>{% endfor %}
+        <div class="scc__foot">
+          {% if c.link %}<a class="btn scc__more" href="{{ c.link }}"{% if not loop.first %} tabindex="-1"{% endif %}><span>{{ text_cats_all }}</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>{% endif %}
+          {% if c.count %}<span class="scc__count">{{ c.count }}</span>{% endif %}
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% if items or cats %}<script src="{{ script }}" defer></script>{% endif %}
 {{ footer }}

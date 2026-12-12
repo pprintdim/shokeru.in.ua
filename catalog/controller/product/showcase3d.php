@@ -80,9 +80,59 @@ class ControllerProductShowcase3d extends Controller {
 		$data['style'] = $v('catalog/view/css/showcase3d.css');
 		$data['script'] = $v('catalog/view/js/showcase3d.js');
 
+		// нова секція категорій (тест на заміну safemode головної): ті самі слайди модуля html_repeater #36
+		$data['cats'] = $this->cats(36);
+		$data['text_cats'] = $this->language->get('text_cats');
+		$data['text_cats_count'] = $this->language->get('text_cats_count');
+		$data['text_cats_all'] = $this->language->get('text_cats_all');
+
 		$data['footer'] = $this->load->controller('common/footer');
 		$data['header'] = $this->load->controller('common/header');
 
 		$this->response->setOutput($this->load->view('product/showcase3d', $data));
+	}
+
+	// слайди html_repeater: назва категорії й акцент з «Назва [акцент]», абзаци опису, вирізане фото, посилання й кількість товарів
+	private function cats($module_id) {
+		$this->load->model('extension/module/html_repeater');
+		$this->load->model('tool/image');
+
+		$language_id = (int)$this->config->get('config_language_id');
+		$cats = array();
+
+		foreach ($this->model_extension_module_html_repeater->getItems($module_id) as $item) {
+			if (empty($item['meta']['status']) || empty($item['lang'][$language_id])) {
+				continue;
+			}
+
+			$lang = $item['lang'][$language_id];
+			$title = trim(html_entity_decode((string)$lang['title'], ENT_QUOTES, 'UTF-8'));
+			$accent = '';
+
+			if (preg_match('/\[([^\]]+)\]/u', $title, $m)) {
+				$accent = trim($m[1]);
+				$title = trim(str_replace($m[0], '', $title));
+			}
+
+			preg_match_all('~<p[^>]*>(.*?)</p>~su', html_entity_decode((string)$lang['content'], ENT_QUOTES, 'UTF-8'), $pm);
+			$paras = array_values(array_filter(array_map(function ($t) { return trim(strip_tags($t)); }, $pm[1])));
+
+			$path = preg_replace('~^path=~i', '', trim((string)($item['meta']['link'] ?? '')));
+			$link = $path === '' ? '' : (preg_match('~^https?://~i', $path) ? $path : $this->url->link('product/category', 'path=' . $path));
+			$parts = explode('_', $path);
+			$category_id = (int)end($parts);
+			$total = $category_id ? (int)$this->model_catalog_product->getTotalProducts(array('filter_category_id' => $category_id, 'filter_sub_category' => true)) : 0;
+
+			$cats[] = array(
+				'name'   => $title,
+				'accent' => $accent,
+				'paras'  => $paras,
+				'image'  => !empty($item['meta']['image']) ? $this->model_tool_image->webp($item['meta']['image']) : '',
+				'link'   => $link,
+				'count'  => $total ? sprintf($this->language->get('text_cats_count'), $total) : ''
+			);
+		}
+
+		return $cats;
 	}
 }

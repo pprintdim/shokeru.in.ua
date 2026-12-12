@@ -6,3 +6,6 @@ $_['text_ghost']    = '3D SHOCK';
 $_['text_more']     = 'Discover it';
 $_['text_prev']     = 'Previous model';
 $_['text_next']     = 'Next model';
+$_['text_cats']       = 'Stun gun categories';
+$_['text_cats_count'] = 'Models in the catalog: %s';
+$_['text_cats_all']   = 'View all';
