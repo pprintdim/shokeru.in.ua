@@ -958,6 +958,13 @@ class ControllerSettingSetting extends Controller {
 			$data['config_ga4_id'] = $this->config->get('config_ga4_id');
 		}
 
+		// GA4 test mode for the whole storefront: events go to the browser console only (catalog common/header isGa4Test)
+		if (isset($this->request->post['config_ga4_test'])) {
+			$data['config_ga4_test'] = $this->request->post['config_ga4_test'];
+		} else {
+			$data['config_ga4_test'] = $this->config->get('config_ga4_test');
+		}
+
 		if (isset($this->request->post['config_quick_order_email'])) {
 			$data['config_quick_order_email'] = $this->request->post['config_quick_order_email'];
 		} else {

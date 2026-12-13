@@ -1,6 +1,9 @@
 <?php
 class ControllerCommonHeader extends Controller {
 	public function index() {
+		// GA4 test mode (see isGa4Test): the real tag and analytics extensions are not output at all
+		$ga4_test = $this->isGa4Test();
+
 		// Analytics
 		$this->load->model('setting/extension');
 
@@ -9,7 +12,7 @@ class ControllerCommonHeader extends Controller {
 		$analytics = $this->model_setting_extension->getExtensions('analytics');
 
 		foreach ($analytics as $analytic) {
-			if ($this->config->get('analytics_' . $analytic['code'] . '_status')) {
+			if (!$ga4_test && $this->config->get('analytics_' . $analytic['code'] . '_status')) {
 				$data['analytics'][] = $this->load->controller('extension/analytics/' . $analytic['code'], $this->config->get('analytics_' . $analytic['code'] . '_status'));
 			}
 		}
@@ -224,6 +227,7 @@ class ControllerCommonHeader extends Controller {
 
 		$data['currency_code'] = isset($this->session->data['currency']) ? $this->session->data['currency'] : $this->config->get('config_currency');
 		$data['ga4_id'] = preg_match('~^G-[A-Z0-9]{6,}$~', (string)$this->config->get('config_ga4_id')) ? $this->config->get('config_ga4_id') : '';
+		$data['ga4_test'] = $ga4_test;
 
 		return $this->load->view('common/header', $data);
 	}
@@ -284,6 +288,37 @@ class ControllerCommonHeader extends Controller {
 		}
 
 		return implode("\n", $lines);
+	}
+
+	/**
+	 * GA4 test mode: no analytics data leaves the browser, every gtag() event is printed to the console instead
+	 * (the same idea as config_ga4_debug on hydrophob.net.ua). On for everybody with config_ga4_test
+	 * (Settings -> Server); for one browser with ?test=1 (cookie shk_test for 30 days, ?test=0 turns it off);
+	 * and automatically while the same browser is logged into the admin panel (shared OC session) —
+	 * so our own test orders never reach GA4 and the Google Ads conversions imported from it.
+	 */
+	private function isGa4Test() {
+		if ($this->config->get('config_ga4_test')) {
+			return true;
+		}
+
+		$cookie = !empty($this->request->cookie['shk_test']);
+
+		if (isset($this->request->get['test']) && !is_array($this->request->get['test'])) {
+			$cookie = (string)$this->request->get['test'] === '1';
+
+			if (!headers_sent()) {
+				setcookie('shk_test', $cookie ? '1' : '', array(
+					'expires'  => $cookie ? time() + 30 * 86400 : time() - 3600,
+					'path'     => '/',
+					'secure'   => !empty($this->request->server['HTTPS']),
+					'httponly' => false,
+					'samesite' => 'Lax'
+				));
+			}
+		}
+
+		return $cookie || !empty($this->session->data['user_id']);
 	}
 
 	/**

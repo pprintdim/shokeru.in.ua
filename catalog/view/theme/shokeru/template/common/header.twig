@@ -50,7 +50,10 @@
 <link rel="{{ icon.rel }}" href="{{ icon.href }}"{% if icon.type %} type="{{ icon.type }}"{% endif %}{% if icon.sizes %} sizes="{{ icon.sizes }}"{% endif %} />
 {% endfor %}
 <script>window.dataLayer = window.dataLayer || [];</script>
-{% if ga4_id %}
+{% if ga4_test %}
+{# GA4 test mode (common/header.php isGa4Test): no gtag.js, nothing is sent — every event goes to the console #}
+<script>window.dataLayer = window.dataLayer || [];window.shokeruGa4Id = 'test';window.gtag = function (type, name, params) { if (type !== 'event') return; console.log('%cGA4 test · ' + name, 'background:#C5FF24;color:#141616;font-weight:700;padding:2px 6px;border-radius:3px', params || {}); };console.info('GA4: test mode — events are not sent (?test=0 turns it off)');</script>
+{% elseif ga4_id %}
 {# Google Analytics 4: Measurement ID з Налаштування → Сервер (config_ga4_id); порожній ID — тегу немає.
    Consent Mode: усе denied до config; cookie-банер (js/features.js) надсилає consent update. #}
 <script async src="https://www.googletagmanager.com/gtag/js?id={{ ga4_id }}"></script>
