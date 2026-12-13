@@ -137,6 +137,8 @@ class ControllerProductShowcase3d extends Controller {
 						'thumb' => $this->model_tool_image->resize($product['image'], 320, 320),
 						'price' => $this->currency->format($this->tax->calculate($product['special'] ? $product['special'] : $product['price'], $product['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']),
 						'href'  => $this->url->link('product/product', 'product_id=' . $product['product_id']),
+						'id'    => (int)$product['product_id'],
+						'min'   => max(1, (int)$product['minimum']),
 						'stock' => (int)$product['quantity'] > 0 ? 0 : 1
 					);
 				}

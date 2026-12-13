@@ -149,6 +149,9 @@
 	}, { passive: false });
 
 	// свайп на телефоні
+	// тачпад: горизонтальний жест над секцією гортає категорії (над мінікаруселлю — крутить її)
+	sccTrackpad(root, function (k) { go(active + k); }, '[data-scc-mini]');
+
 	var x0 = null;
 
 	// свайп по мінікаруселі крутить її саму, а не слайди
@@ -189,6 +192,31 @@
 	});
 })();
 
+// Тачпад Mac / Magic Mouse: горизонтальний жест двома пальцями = один крок (інерція ще ~1 с шле події — після кроку чекаємо паузу 180 мс).
+// Вертикальний скрол сторінки не чіпаємо. skip — селектор зони, яка має свій обробник (вкладений слайдер).
+function sccTrackpad(el, step, skip) {
+	var acc = 0, idle = 0, lock = false;
+
+	el.addEventListener('wheel', function (e) {
+		if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+		if (skip && e.target.closest && e.target.closest(skip)) return;
+
+		e.preventDefault();
+		window.clearTimeout(idle);
+		idle = window.setTimeout(function () { acc = 0; lock = false; }, 180);
+
+		if (lock) return;
+
+		acc += e.deltaX;
+
+		if (Math.abs(acc) > 50) {
+			step(acc > 0 ? 1 : -1);
+			acc = 0;
+			lock = true;
+		}
+	}, { passive: false });
+}
+
 // Секція категорій (data-scc, тест на заміну safemode головної): вкладки 01/02/03, стрілки ←/→ коли секція на екрані, свайп.
 (function () {
 	var root = document.querySelector('[data-scc]');
@@ -214,7 +242,7 @@
 
 			slide.classList.toggle('is-active', on);
 			slide.setAttribute('aria-hidden', on ? 'false' : 'true');
-			Array.prototype.forEach.call(slide.querySelectorAll('.scc__more, [data-scc-mini-item]'), function (a) { a.tabIndex = on ? 0 : -1; });
+			Array.prototype.forEach.call(slide.querySelectorAll('.scc__more, [data-scc-mini-item], [data-scc-mini-cart]'), function (a) { a.tabIndex = on ? 0 : -1; });
 		});
 		tabs.forEach(function (tab, k) {
 			tab.classList.toggle('is-active', k === i);
@@ -239,6 +267,9 @@
 		if (e.key === 'ArrowLeft') { go(active - 1); if (root.contains(document.activeElement) && document.activeElement.hasAttribute('data-scc-tab')) tabs[active].focus(); }
 	});
 
+	// тачпад: горизонтальний жест над секцією гортає категорії (над мінікаруселлю — крутить її)
+	sccTrackpad(root, function (k) { go(active + k); }, '[data-scc-mini]');
+
 	var x0 = null;
 
 	// свайп по мінікаруселі крутить її саму, а не слайди
@@ -254,9 +285,10 @@
 	}, { passive: true });
 })();
 
-// Мінікарусель товарів у слайді секції категорій (data-scc-mini): 3–5 медальйонів по еліпсу, передній — більший, під ним назва й ціна.
-// Крутиться сама кожні 3,2 с, лише коли слайд активний і на екрані; пауза під курсором і фокусом; свайп крутить вручну.
-// Клік по будь-якому медальйону — звичайне посилання на сторінку товару.
+// Мінікарусель товарів у слайді секції категорій (data-scc-mini): медальйони по колу, передній — внизу.
+// Клік по бічному медальйону не веде на товар — повертає його вперед, під ним назва, ціна й «До кошика»;
+// клік по передньому (фото або назва) — звичайне посилання на сторінку товару.
+// Сама крутиться кожні 3,2 с, лише поки людина нічого не чіпала, слайд активний і на екрані; трекпад, свайп, стрілки на фокусі — вручну.
 (function () {
 	var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -265,13 +297,15 @@
 		var cap = mini.querySelector('[data-scc-mini-cap]');
 		var nameEl = mini.querySelector('[data-scc-mini-name]');
 		var priceEl = mini.querySelector('[data-scc-mini-price]');
+		var cartEl = mini.querySelector('[data-scc-mini-cart]');
 		var slide = mini.closest('[data-scc-slide]');
 		var n = items.length;
 		var front = 0;
+		var touched = false;
 		var hover = false;
 		var seen = !('IntersectionObserver' in window);
 
-		if (n < 2) return;
+		if (!n) return;
 
 		function render(first) {
 			items.forEach(function (item, i) {
@@ -282,27 +316,69 @@
 				var a = d * 2 * Math.PI / n;
 
 				item.style.setProperty('--sin', Math.sin(a).toFixed(4));
+				item.style.setProperty('--cos', Math.cos(a).toFixed(4));
 				item.style.setProperty('--depth', ((1 + Math.cos(a)) / 2).toFixed(4));
 				item.style.zIndex = 10 - Math.abs(d);
 				item.classList.toggle('is-front', d === 0);
 			});
 
+			if (first) return;
+
 			var cur = items[front];
 
-			if (first || !cap) return;
-
 			cap.classList.add('is-swap');
-			setTimeout(function () {
+			window.setTimeout(function () {
 				nameEl.textContent = cur.getAttribute('data-name');
+				nameEl.href = cur.href;
 				priceEl.textContent = cur.getAttribute('data-price');
-				cap.href = cur.href;
+				cartEl.setAttribute('data-id', cur.getAttribute('data-id'));
+				cartEl.setAttribute('data-min', cur.getAttribute('data-min'));
+				cartEl.classList.remove('is-added');
 				cap.classList.remove('is-swap');
-			}, 300);
+			}, 260);
 		}
 
-		function step(k) { front = (front + k + n) % n; render(); }
+		function to(i) { i = (i + n) % n; if (i === front) return; front = i; render(); }
+		function stop() { touched = true; }
 
 		render(true);
+
+		if (n < 2) return;
+
+		items.forEach(function (item, i) {
+			item.addEventListener('click', function (e) {
+				if (i === front) return; // передній — на сторінку товару
+				e.preventDefault();
+				stop();
+				to(i);
+			});
+			// фокус клавіатурою — повертаємо медальйон уперед
+			item.addEventListener('focus', function () { if (item.matches(':focus-visible')) { stop(); to(i); } }); // лише клавіатура: клік мишею теж дає фокус
+		});
+
+		mini.addEventListener('keydown', function (e) {
+			if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+			e.preventDefault();
+			e.stopPropagation(); // стрілки на фокусі каруселі не гортають категорії
+			stop();
+			to(front + (e.key === 'ArrowRight' ? 1 : -1));
+			items[front].focus();
+		});
+
+		// «До кошика» — штатний cart.add (common.js): тост, лічильник у шапці
+		cartEl.addEventListener('click', function () {
+			var id = cartEl.getAttribute('data-id');
+
+			stop();
+			if (!id || typeof window.cart === 'undefined') return;
+
+			cartEl.classList.add('is-busy');
+			window.cart.add(id, cartEl.getAttribute('data-min') || 1, function () {
+				cartEl.classList.add('is-added');
+				window.setTimeout(function () { cartEl.classList.remove('is-added'); }, 1400);
+			});
+			window.setTimeout(function () { cartEl.classList.remove('is-busy'); }, 600);
+		});
 
 		mini.addEventListener('mouseenter', function () { hover = true; });
 		mini.addEventListener('mouseleave', function () { hover = false; });
@@ -310,12 +386,15 @@
 		if (!seen) new IntersectionObserver(function (e) { seen = e[0].isIntersecting; }).observe(mini);
 
 		if (!reduced) {
-			setInterval(function () {
-				if (hover || !seen || document.hidden || mini.contains(document.activeElement)) return;
+			window.setInterval(function () {
+				if (touched || hover || !seen || document.hidden || mini.contains(document.activeElement)) return;
 				if (slide && !slide.classList.contains('is-active')) return;
-				step(1);
+				to(front + 1);
 			}, 3200);
 		}
+
+		// тачпад і свайп
+		sccTrackpad(mini, function (k) { stop(); to(front + k); });
 
 		var x0 = null;
 
@@ -327,12 +406,7 @@
 
 			x0 = null;
 
-			if (Math.abs(dx) > 30) step(dx < 0 ? 1 : -1);
+			if (Math.abs(dx) > 30) { stop(); to(front + (dx < 0 ? 1 : -1)); }
 		}, { passive: true });
-
-		// фокус клавіатурою на медальйоні — повертаємо його вперед
-		items.forEach(function (item, i) {
-			item.addEventListener('focus', function () { if (i !== front) { front = i; render(); } });
-		});
 	});
 })();
