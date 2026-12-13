@@ -897,8 +897,9 @@ button.header__lang-selected { padding: 0; background: none; text-transform: non
 /* ------------------------------------------------------------------ відгуки на головній (модуль reviews), редизайн 2026-12-10
    Темна секція (глибша за FAQ #202222, щоб не зливались) з лаймовим акцентом: зліва — середня оцінка й кількість відгуків,
    справа — стрічка карток зі scroll-snap і стрілками. Картка: зірки, дата, текст, автор з ініціалом, товар із мініатюрою. */
-.reviews { position: relative; padding: 104px 0; background: #141616; color: #EDEDED; overflow: hidden; }
-.reviews::before { content: ""; position: absolute; width: 640px; height: 640px; left: -220px; top: -260px; border-radius: 50%; background: radial-gradient(closest-side, rgba(197, 255, 36, .12), transparent); pointer-events: none; }
+/* фон стикується з FAQ (#202222) без шва і плавно темнішає до футера */
+.reviews { position: relative; padding: 104px 0; background: linear-gradient(180deg, #202222 0%, #1a1c1c 45%, #141616 100%); color: #EDEDED; overflow: hidden; }
+.reviews::before { content: ""; position: absolute; width: 760px; height: 760px; left: -260px; top: 40px; border-radius: 50%; background: radial-gradient(closest-side, rgba(197, 255, 36, .09), transparent); pointer-events: none; }
 .reviews__inner { position: relative; display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 56px; align-items: start; }
 .reviews__summary { display: flex; flex-direction: column; gap: 20px; position: sticky; top: 120px; }
 .reviews__eyebrow { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #C5FF24; }
