@@ -73,7 +73,7 @@ class ControllerProductShowcase3d extends Controller {
 			);
 		}
 
-		foreach (array('heading_title', 'text_title', 'text_title_accent', 'text_ghost', 'text_more', 'text_prev', 'text_next', 'button_cart') as $key) {
+		foreach (array('heading_title', 'text_title', 'text_title_accent', 'text_ghost', 'text_more', 'text_prev', 'text_next', 'button_cart', 'text_cart_add', 'text_cart_added') as $key) {
 			$data[$key] = $this->language->get($key);
 		}
 
@@ -126,6 +126,14 @@ class ControllerProductShowcase3d extends Controller {
 			// мінікарусель: до 5 товарів категорії (у наявності першими, далі за порядком сортування)
 			$products = array();
 
+			if (!isset($in_cart)) {
+				$in_cart = array();
+
+				foreach ($this->cart->getProducts() as $line) {
+					$in_cart[(int)$line['product_id']] = true;
+				}
+			}
+
 			if ($category_id) {
 				foreach ($this->model_catalog_product->getProducts(array('filter_category_id' => $category_id, 'filter_sub_category' => true, 'sort' => 'p.sort_order', 'order' => 'ASC', 'start' => 0, 'limit' => 12)) as $product) {
 					if (!$product['image'] || !is_file(DIR_IMAGE . $product['image'])) {
@@ -139,6 +147,7 @@ class ControllerProductShowcase3d extends Controller {
 						'href'  => $this->url->link('product/product', 'product_id=' . $product['product_id']),
 						'id'    => (int)$product['product_id'],
 						'min'   => max(1, (int)$product['minimum']),
+						'in_cart' => isset($in_cart[(int)$product['product_id']]),
 						'stock' => (int)$product['quantity'] > 0 ? 0 : 1
 					);
 				}

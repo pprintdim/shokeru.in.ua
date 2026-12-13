@@ -333,9 +333,17 @@ function sccTrackpad(el, step, skip) {
 				priceEl.textContent = cur.getAttribute('data-price');
 				cartEl.setAttribute('data-id', cur.getAttribute('data-id'));
 				cartEl.setAttribute('data-min', cur.getAttribute('data-min'));
-				cartEl.classList.remove('is-added');
+				setCart(cur.hasAttribute('data-in-cart'));
 				cap.classList.remove('is-swap');
 			}, 260);
+		}
+
+		// два стани кнопки-кошика: «додати» / «у кошику» (стан живе на медальйоні — data-in-cart)
+		function setCart(added) {
+			cartEl.classList.toggle('is-added', added);
+			var label = cartEl.getAttribute(added ? 'data-label-added' : 'data-label-add') || '';
+			cartEl.setAttribute('aria-label', label);
+			cartEl.title = label;
 		}
 
 		function to(i) { i = (i + n) % n; if (i === front) return; front = i; render(); }
@@ -365,17 +373,19 @@ function sccTrackpad(el, step, skip) {
 			items[front].focus();
 		});
 
-		// «До кошика» — штатний cart.add (common.js): тост, лічильник у шапці
+		// кошик-іконка: не в кошику — штатний cart.add (common.js: тост, лічильник у шапці); уже в кошику — перехід у кошик
 		cartEl.addEventListener('click', function () {
 			var id = cartEl.getAttribute('data-id');
 
 			stop();
-			if (!id || typeof window.cart === 'undefined') return;
+			if (!id) return;
+			if (cartEl.classList.contains('is-added')) { window.location.href = 'index.php?route=checkout/cart'; return; }
+			if (typeof window.cart === 'undefined') return;
 
 			cartEl.classList.add('is-busy');
 			window.cart.add(id, cartEl.getAttribute('data-min') || 1, function () {
-				cartEl.classList.add('is-added');
-				window.setTimeout(function () { cartEl.classList.remove('is-added'); }, 1400);
+				items.forEach(function (item) { if (item.getAttribute('data-id') === id) item.setAttribute('data-in-cart', ''); });
+				setCart(true);
 			});
 			window.setTimeout(function () { cartEl.classList.remove('is-busy'); }, 600);
 		});
