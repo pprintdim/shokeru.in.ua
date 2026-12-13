@@ -140,9 +140,13 @@ class ControllerProductShowcase3d extends Controller {
 						continue;
 					}
 
+					// велике фото обраного товару в слайді — вирізка без фону (image/catalog/cutout/<шлях без catalog/>.png), якщо є
+					$cutout = 'catalog/cutout/' . preg_replace('~\.[a-z0-9]+$~i', '.png', preg_replace('~^catalog/~', '', $product['image']));
+
 					$products[] = array(
 						'name'  => $product['name'],
 						'thumb' => $this->model_tool_image->resize($product['image'], 320, 320),
+						'big'   => is_file(DIR_IMAGE . $cutout) ? $this->model_tool_image->webp($cutout) : '',
 						'price' => $this->currency->format($this->tax->calculate($product['special'] ? $product['special'] : $product['price'], $product['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']),
 						'href'  => $this->url->link('product/product', 'product_id=' . $product['product_id']),
 						'id'    => (int)$product['product_id'],

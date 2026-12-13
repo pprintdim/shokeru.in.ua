@@ -358,6 +358,9 @@
     transition: transform .8s var(--scc-ease);
 }
 .scc__slide.is-active .scc__media { transform: translate(-50%, 0) scale(1); }
+/* зміна обраного товару — м'яка зміна фото */
+.scc__media img { transition: opacity .3s ease, filter .3s ease; }
+.scc__media.is-swap img { opacity: 0; filter: blur(6px) drop-shadow(0 22px 22px rgba(0, 0, 0, .45)); }
 .scc__media img {
     display: block;
     width: 100%;

@@ -299,6 +299,8 @@ function sccTrackpad(el, step, skip) {
 		var priceEl = mini.querySelector('[data-scc-mini-price]');
 		var cartEl = mini.querySelector('[data-scc-mini-cart]');
 		var slide = mini.closest('[data-scc-slide]');
+		var media = slide ? slide.querySelector('[data-scc-media]') : null;
+		var mediaImg = media ? media.querySelector('img') : null;
 		var n = items.length;
 		var front = 0;
 		var touched = false;
@@ -325,6 +327,25 @@ function sccTrackpad(el, step, skip) {
 			if (first) return;
 
 			var cur = items[front];
+
+			// велике фото слайда — обраний товар (вирізка); без вирізки — фото категорії
+			if (media && mediaImg) {
+				var big = cur.getAttribute('data-big');
+				var src = big || media.getAttribute('data-fallback');
+
+				if (src && mediaImg.getAttribute('src') !== src) {
+					media.classList.add('is-swap');
+					var pre = new Image();
+					pre.onload = pre.onerror = function () {
+						window.setTimeout(function () {
+							mediaImg.src = src;
+							media.href = big ? cur.href : media.getAttribute('data-fallback-href');
+							media.classList.remove('is-swap');
+						}, 220);
+					};
+					pre.src = src;
+				}
+			}
 
 			cap.classList.add('is-swap');
 			window.setTimeout(function () {

@@ -73,9 +73,11 @@
     {% for c in cats %}
     <article class="scc__slide{{ loop.first ? ' is-active' }}" id="scc-panel-{{ loop.index }}" role="tabpanel" aria-labelledby="scc-tab-{{ loop.index }}" data-scc-slide{% if not loop.first %} aria-hidden="true"{% endif %}>
       <h2 class="title scc__title">{{ c.name }}<span>{{ c.accent }}</span></h2>
-      {% if c.image %}
-      <a class="scc__media" href="{{ c.link ?: '#' }}" tabindex="-1" aria-hidden="true">
-        <img src="{{ c.image }}" alt="" loading="lazy" decoding="async" draggable="false">
+      {# велике фото = обраний у мінікаруселі товар (вирізка); нема вирізки — фото категорії #}
+      {% set big0 = c.products ? c.products[0].big : '' %}
+      {% if c.image or big0 %}
+      <a class="scc__media" href="{{ big0 ? c.products[0].href : (c.link ?: '#') }}" tabindex="-1" aria-hidden="true" data-scc-media data-fallback="{{ c.image }}" data-fallback-href="{{ c.link ?: '#' }}">
+        <img src="{{ big0 ?: c.image }}" alt="" loading="lazy" decoding="async" draggable="false">
       </a>
       {% endif %}
       {% if c.products %}
@@ -85,7 +87,7 @@
       <div class="scc__mini" data-scc-mini>
         <div class="scc__mini-orbit" aria-hidden="true"></div>
         {% for p in c.products %}
-        <a class="scc__mini-item{{ loop.first ? ' is-front' }}" href="{{ p.href }}" data-scc-mini-item data-id="{{ p.id }}"{% if p.in_cart %} data-in-cart{% endif %} data-min="{{ p.min }}" data-name="{{ p.name|e('html_attr') }}" data-price="{{ p.price|e('html_attr') }}" aria-label="{{ p.name }}, {{ p.price }}"{% if not loop.parent.loop.first %} tabindex="-1"{% endif %}>
+        <a class="scc__mini-item{{ loop.first ? ' is-front' }}" href="{{ p.href }}" data-scc-mini-item data-id="{{ p.id }}" data-big="{{ p.big }}"{% if p.in_cart %} data-in-cart{% endif %} data-min="{{ p.min }}" data-name="{{ p.name|e('html_attr') }}" data-price="{{ p.price|e('html_attr') }}" aria-label="{{ p.name }}, {{ p.price }}"{% if not loop.parent.loop.first %} tabindex="-1"{% endif %}>
           <img src="{{ p.thumb }}" alt="" width="320" height="320" loading="lazy" decoding="async" draggable="false">
         </a>
         {% endfor %}
