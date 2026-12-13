@@ -452,24 +452,34 @@
       if (pending) startShow();
     }
 
-    // лід набирається по літерах; дію, зроблену до кінця набору, лише запамʼятовуємо
+    // лід набирається по літерах; відповідь на банер не чекає кінця набору (як у hydrophob) — текст добивається одразу
+    var leadFull = null;
+
+    function finishLead() {
+      if (lead && leadFull !== null) lead.textContent = leadFull;
+      leadFull = null;
+    }
+
     function typeLead() {
       if (!lead || lead.dataset.typed) { showCta(); return; }
       lead.dataset.typed = '1';
 
       var full = lead.textContent;
 
-      if (reduced) { showCta(); return; }
+      // уже відповіли (або без анімацій) — без набору, одразу далі
+      if (reduced || pending) { showCta(); return; }
 
       lead.setAttribute('aria-label', full.trim());
       lead.textContent = '';
+      leadFull = full;
+      showCta();
 
       var i = 0;
 
       setTimeout(function tick() {
-        if (closed) return;
+        if (closed || leadFull === null) return;
         if (i <= full.length) { lead.textContent = full.slice(0, i++); setTimeout(tick, 32); return; }
-        showCta();
+        leadFull = null;
       }, 900);
     }
 
@@ -515,7 +525,7 @@
 
     /* Що вважаємо командою «грай зі звуком». Якщо на екрані cookie-банер — лише відповідь йому (клік або зникнення):
        саме вона дає браузеру право на звук, а реагувати на скрол, поки банер висить, неправильно.
-       Банера немає — годиться будь-яка дія. Не раніше, ніж допечатається лід. */
+       Банера немає — годиться будь-яка дія. Набору ліда не чекаємо — показ іде одразу, як прелоадер поїхав. */
     var MOVES = ['pointerdown', 'wheel', 'touchstart', 'keydown'];
 
     function interact(e) {
@@ -565,6 +575,7 @@
     function startShow() {
       if (playing || closed) return;
       playing = true;
+      finishLead();
       stopMoves();
 
       // «Звук» і «Пропустити» — повні 3 с від старту показу; один раз на показ
