@@ -19,12 +19,9 @@ class ModelExtensionShippingDelivery extends Model {
 
 		if ($status) {
 			$quote_data = array();
+			// лише Нова Пошта (як autochemicals, 2026-12-13): Укрпошта, Meest, курʼєр і самовивіз у чекауті не пропонуються
 			$options = array(
-				'novaposhta' => 'text_novaposhta',
-				'ukrposhta'  => 'text_ukrposhta',
-				'meest'      => 'text_meest',
-				'courier'    => 'text_courier',
-				'pickup'     => 'text_pickup'
+				'novaposhta' => 'text_novaposhta'
 			);
 
 			foreach ($options as $code => $language_key) {

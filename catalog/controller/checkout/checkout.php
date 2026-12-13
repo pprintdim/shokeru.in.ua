@@ -3,14 +3,13 @@
 // the page only collects the data; catalog/view/js/checkout.js drives the stock endpoints
 // (guest/save or payment_address/save + shipping_address/save -> GET shipping_method ->
 // shipping_method/save -> GET payment_method -> payment_method/save -> GET confirm ->
-// POST extension/payment/<code>/confirm -> success; WayForPay -> extension/payment/wayforpay/pay).
-// Delivery = shipping extension `delivery` (novaposhta / ukrposhta / meest / courier / pickup).
+// POST extension/payment/cod/confirm -> success).
+// Delivery = shipping extension `delivery`; з 2026-12-13 (як autochemicals) лише Нова Пошта — відділення або
+// поштомат, оплата лише накладеним платежем (cod). Сервер (shipping_method / payment_method / confirm) інших не приймає.
 class ControllerCheckoutCheckout extends Controller {
 	// Which "receive as" options each carrier offers (one <option> per carrier x destination).
 	private $carrier_destinations = array(
-		'novaposhta' => array('branch', 'postomat', 'courier'),
-		'ukrposhta'  => array('branch', 'courier'),
-		'meest'      => array('branch', 'postomat', 'courier')
+		'novaposhta' => array('branch', 'postomat')
 	);
 
 	public function index() {
@@ -76,11 +75,27 @@ class ControllerCheckoutCheckout extends Controller {
 			'co_text_login_hint', 'co_text_login_link', 'co_text_logged_as', 'co_text_no_shipping', 'co_text_no_payment',
 			'co_button_place_order', 'co_text_consent', 'co_text_back_to_cart', 'co_text_sending',
 			'co_error_city', 'co_text_city_first', 'co_text_not_found', 'co_error_branch', 'co_error_postomat', 'co_error_address', 'co_error_firstname',
-			'co_error_lastname', 'co_error_telephone', 'co_error_email', 'co_error_shipping', 'co_error_payment', 'co_error_failed', 'co_text_dest_reset'
+			'co_error_lastname', 'co_error_telephone', 'co_error_email', 'co_error_shipping', 'co_error_payment', 'co_error_failed', 'co_text_dest_reset',
+			'co_text_optional', 'co_text_email_hint', 'co_text_guest_note', 'co_text_err_fill'
 		);
 
 		foreach ($keys as $key) {
 			$data[$key] = $this->language->get($key);
+		}
+
+		// гостю: плашка «увійдіть / створіть кабінет» під полем (account/checkout_auth), тексти — у конфіг checkout.js
+		$data['auth_text'] = 'null';
+
+		if (!$this->customer->isLogged()) {
+			$this->load->language('account/checkout_auth');
+
+			$auth_text = array();
+
+			foreach (array('login_title', 'login_text', 'login_found_text', 'login_btn', 'guest', 'suggest_title', 'suggest_found', 'suggest_typed', 'suggest_none', 'create_btn', 'send_create', 'other_email', 'later', 'code_title', 'code_sent', 'code_label', 'code_btn', 'resend', 'resend_in', 'need_email', 'need_code', 'failed') as $key) {
+				$auth_text[$key] = $this->language->get('ac_ca_' . $key);
+			}
+
+			$data['auth_text'] = json_encode($auth_text, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
 		}
 
 		if (isset($this->session->data['error'])) {
@@ -259,12 +274,11 @@ class ControllerCheckoutCheckout extends Controller {
 		$data['shipping_required'] = $this->cart->hasShipping();
 
 		if ($data['shipping_required'] && $this->config->get('shipping_delivery_status')) {
-			$carriers = array('novaposhta', 'ukrposhta', 'meest', 'courier', 'pickup');
-
 			// free delivery overrides the tariffs once the cart reaches the threshold of the shipping `free` module
 			$free_active = $this->config->get('shipping_free_status') && $this->cart->getSubTotal() >= (float)$this->config->get('shipping_free_total');
 
-			foreach ($carriers as $code) {
+			// лише Нова Пошта (відділення / поштомат) — інших перевізників у чекауті немає, хоч би що стояло в адмінці
+			foreach ($this->carrier_destinations as $code => $destinations) {
 				// a carrier is switched off in its own card (Extensions -> Shipping)
 				if ($this->config->get('shipping_delivery_' . $code . '_enabled') === '0') {
 					continue;
@@ -274,37 +288,17 @@ class ControllerCheckoutCheckout extends Controller {
 
 				if ($cost > 0) {
 					$cost_text = $this->currency->format($this->tax->calculate($cost, $this->config->get('shipping_delivery_tax_class_id'), $this->config->get('config_tax')), $this->session->data['currency']);
-				} elseif ($code == 'pickup') {
-					$cost_text = $this->language->get('co_text_free');
 				} else {
 					$cost_text = $this->language->get('co_text_carrier_tariff');
 				}
 
-				if (isset($this->carrier_destinations[$code])) {
-					foreach ($this->carrier_destinations[$code] as $destination) {
-						$data['shipping_options'][] = array(
-							'code'    => 'delivery.' . $code,
-							'receive' => $destination,
-							'title'   => $this->language->get('text_' . $code) . ' — ' . $this->language->get('co_text_opt_' . $destination),
-							'cost'    => $cost_text,
-							'label'   => $this->language->get('co_text_dest_' . $destination)
-						);
-					}
-				} elseif ($code == 'courier') {
+				foreach ($destinations as $destination) {
 					$data['shipping_options'][] = array(
-						'code'    => 'delivery.courier',
-						'receive' => 'courier',
-						'title'   => $this->language->get('co_text_courier_title'),
+						'code'    => 'delivery.' . $code,
+						'receive' => $destination,
+						'title'   => $this->language->get('text_' . $code) . ' — ' . $this->language->get('co_text_opt_' . $destination),
 						'cost'    => $cost_text,
-						'label'   => $this->language->get('co_text_dest_courier')
-					);
-				} else {
-					$data['shipping_options'][] = array(
-						'code'    => 'delivery.pickup',
-						'receive' => 'pickup',
-						'title'   => $this->language->get('co_text_pickup_title'),
-						'cost'    => $cost_text,
-						'label'   => ''
+						'label'   => $this->language->get('co_text_dest_' . $destination)
 					);
 				}
 			}
@@ -313,63 +307,23 @@ class ControllerCheckoutCheckout extends Controller {
 		// Label / error of the single destination field per "receive as" type (used by checkout.js).
 		$data['destination_types'] = json_encode(array(
 			'branch'   => array('label' => $this->language->get('co_entry_branch'), 'error' => $this->language->get('co_error_branch')),
-			'postomat' => array('label' => $this->language->get('co_entry_postomat'), 'error' => $this->language->get('co_error_postomat')),
-			'courier'  => array('label' => $this->language->get('co_entry_address'), 'error' => $this->language->get('co_error_address'))
+			'postomat' => array('label' => $this->language->get('co_entry_postomat'), 'error' => $this->language->get('co_error_postomat'))
 		), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
-
-		// Pickup point = the store address from the settings.
-		// shokeru зберігає адресу/графік масивом по мовах (language_id => текст)
-		$localized = function ($key) {
-			$value = $this->config->get($key);
-
-			if (is_array($value)) {
-				$lid = (int)$this->config->get('config_language_id');
-				$value = isset($value[$lid]) ? $value[$lid] : (string)reset($value);
-			}
-
-			return (string)$value;
-		};
-
-		$address = $localized('config_address');
-		$open = $localized('config_open');
-
-		$data['pickup_address'] = nl2br($address);
-		$data['pickup_address_line'] = trim(preg_replace('/\s*[\r\n]+\s*/', ', ', $address));
-		$data['pickup_hours'] = $open !== '' ? nl2br($open) : '';
 	}
 
-	// Payment: WayForPay (card) + cod / bank_transfer for paid carts, free_checkout for a zero total.
-	// Each language file shares the text_title key, so the title is read right after loading it.
+	// Payment: лише накладений платіж (cod) — як autochemicals (2026-12-13); картка, рахунок і free_checkout
+	// у чекауті не показуються й сервером не приймаються (payment_method/save, confirm).
 	private function payment(&$data, $total) {
 		$data['payment_methods'] = array();
 
-		if ($total > 0) {
-			foreach (array('cod', 'bank_transfer') as $code) {
-				if ($this->config->get('payment_' . $code . '_status')) {
-					$minimum = (float)$this->config->get('payment_' . $code . '_total');
+		if ($this->config->get('payment_cod_status')) {
+			$minimum = (float)$this->config->get('payment_cod_total');
 
-					if ($minimum > 0 && $minimum > $total) {
-						continue;
-					}
+			if (!($minimum > 0 && $minimum > $total)) {
+				$this->load->language('extension/payment/cod');
 
-					$this->load->language('extension/payment/' . $code);
-
-					$data['payment_methods'][] = array('code' => $code, 'title' => $this->language->get('text_title'));
-				}
+				$data['payment_methods'][] = array('code' => 'cod', 'title' => $this->language->get('text_title'));
 			}
-
-			// card: after the order is created checkout.js hands the browser over to the payment page
-			if ($this->config->get('payment_wayforpay_status') && $this->config->get('payment_wayforpay_merchant')) {
-				$this->load->language('extension/payment/wayforpay');
-
-				$title = $this->config->get('payment_wayforpay_title' . (int)$this->config->get('config_language_id'));
-
-				array_unshift($data['payment_methods'], array('code' => 'wayforpay', 'title' => $title ?: $this->language->get('text_title')));
-			}
-		} elseif ($this->config->get('payment_free_checkout_status')) {
-			$this->load->language('extension/payment/free_checkout');
-
-			$data['payment_methods'][] = array('code' => 'free_checkout', 'title' => $this->language->get('text_title'));
 		}
 	}
 

@@ -82,6 +82,12 @@ class ControllerCheckoutPaymentMethod extends Controller {
 			$recurring = $this->cart->hasRecurringProducts();
 
 			foreach ($results as $result) {
+				// оплата лише накладеним платежем (як autochemicals, 2026-12-13): інші методи не пропонуються,
+				// навіть якщо лишились увімкненими в адмінці
+				if ($result['code'] !== 'cod') {
+					continue;
+				}
+
 				if ($this->config->get('payment_' . $result['code'] . '_status')) {
 					$this->load->model('extension/payment/' . $result['code']);
 
@@ -195,6 +201,8 @@ class ControllerCheckoutPaymentMethod extends Controller {
 
 		if (!isset($this->request->post['payment_method'])) {
 			$json['error']['warning'] = $this->language->get('error_payment');
+		} elseif ($this->request->post['payment_method'] !== 'cod') {
+			$json['error']['warning'] = $this->language->get('co_error_cod_only');
 		} elseif (!isset($this->session->data['payment_methods'][$this->request->post['payment_method']])) {
 			$json['error']['warning'] = $this->language->get('error_payment');
 		}

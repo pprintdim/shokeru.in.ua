@@ -11,7 +11,7 @@
         {% if error_warning %}<div class="co-alert" role="alert">{{ error_warning }}</div>{% endif %}
 
         <form class="order__inner co-form" data-checkout-form data-base="{{ base }}" novalidate autocomplete="on">
-            <script type="application/json" data-checkout-config>{"logged":{{ logged ? 'true' : 'false' }},"shippingRequired":{{ shipping_required ? 'true' : 'false' }},"destinationTypes":{{ destination_types|raw }},"pickup":{"city":{{ co_text_pickup_city|json_encode|raw }},"address":{{ (co_text_pickup_prefix ~ pickup_address_line)|json_encode|raw }}},"text":{"shipping":{{ co_error_shipping|json_encode|raw }},"payment":{{ co_error_payment|json_encode|raw }},"city":{{ co_error_city|json_encode|raw }},"cityFirst":{{ co_text_city_first|json_encode|raw }},"notFound":{{ co_text_not_found|json_encode|raw }},"failed":{{ co_error_failed|json_encode|raw }},"destReset":{{ co_text_dest_reset|json_encode|raw }}},"success":{{ success|json_encode|raw }},"countryId":"{{ country_id }}","zoneId":"{{ zone_id }}"}</script>
+            <script type="application/json" data-checkout-config>{"logged":{{ logged ? 'true' : 'false' }},"shippingRequired":{{ shipping_required ? 'true' : 'false' }},"destinationTypes":{{ destination_types|raw }},"text":{"shipping":{{ co_error_shipping|json_encode|raw }},"payment":{{ co_error_payment|json_encode|raw }},"city":{{ co_error_city|json_encode|raw }},"cityFirst":{{ co_text_city_first|json_encode|raw }},"notFound":{{ co_text_not_found|json_encode|raw }},"failed":{{ co_error_failed|json_encode|raw }},"destReset":{{ co_text_dest_reset|json_encode|raw }},"errFill":{{ co_text_err_fill|json_encode|raw }}},"auth":{{ auth_text|raw }},"success":{{ success|json_encode|raw }},"countryId":"{{ country_id }}","zoneId":"{{ zone_id }}"}</script>
 
             <div class="order__left">
                 <h1 class="order__title">{{ heading_title }}</h1>
@@ -35,16 +35,24 @@
                                 <input class="co-input" id="co-firstname" type="text" name="firstname" value="{{ customer_firstname }}" required autocomplete="given-name" placeholder="{{ co_entry_firstname }}" data-required="{{ co_error_firstname }}">
                             </div>
                             <div class="checkout-field">
-                                <label class="co-label co-label--req" for="co-lastname">{{ co_entry_lastname }}</label>
-                                <input class="co-input" id="co-lastname" type="text" name="lastname" value="{{ customer_lastname }}" required autocomplete="family-name" placeholder="{{ co_entry_lastname }}" data-required="{{ co_error_lastname }}">
+                                <label class="co-label" for="co-lastname">{{ co_entry_lastname }} <span class="co-opt">{{ co_text_optional }}</span></label>
+                                <input class="co-input" id="co-lastname" type="text" name="lastname" value="{{ customer_lastname }}" autocomplete="family-name" placeholder="{{ co_entry_lastname }}" data-required="{{ co_error_lastname }}">
                             </div>
                             <div class="checkout-field">
                                 <label class="co-label co-label--req" for="co-telephone">{{ co_entry_telephone }}</label>
                                 <input class="co-input" id="co-telephone" type="tel" name="telephone" value="{{ customer_telephone }}" required autocomplete="tel" inputmode="tel" data-required="{{ co_error_telephone }}" data-phone-input>
+                                {% if not logged %}<div class="co-callout" data-co-callout="telephone" aria-live="polite" hidden></div>{% endif %}
                             </div>
                             <div class="checkout-field">
-                                <label class="co-label co-label--req" for="co-email">{{ co_entry_email }}</label>
-                                <input class="co-input" id="co-email" type="email" name="email" value="{{ customer_email }}" required autocomplete="email" placeholder="name@example.com" data-required="{{ co_error_email }}"{% if logged %} readonly{% endif %}>
+                                {% if logged %}
+                                <label class="co-label" for="co-email">{{ co_entry_email }}</label>
+                                <input class="co-input" id="co-email" type="email" name="email" value="{{ customer_email }}" autocomplete="email" placeholder="name@example.com" data-required="{{ co_error_email }}" readonly>
+                                {% else %}
+                                <label class="co-label" for="co-email">{{ co_entry_email }} <span class="co-opt">{{ co_text_optional }}</span></label>
+                                <input class="co-input" id="co-email" type="email" name="email" value="{{ customer_email }}" autocomplete="email" placeholder="name@example.com" data-required="{{ co_error_email }}" aria-describedby="co-email-hint">
+                                <p class="co-hint" id="co-email-hint">{{ co_text_email_hint }}</p>
+                                <div class="co-callout" data-co-callout="email" aria-live="polite" hidden></div>
+                                {% endif %}
                             </div>
                         </div>
                     </div>
@@ -66,7 +74,6 @@
                                     {% endfor %}
                                 </select>
                             </div>
-                            <p class="co-pickup" data-pickup-info hidden>{{ co_text_pickup_info }}<strong>{{ pickup_address }}</strong>{% if pickup_hours %}<span>{{ pickup_hours }}</span>{% endif %}</p>
                             <div class="checkout-grid co-grid">
                                 <div class="checkout-field" data-destination-block>
                                     <label class="co-label co-label--req" for="co-city">{{ co_entry_city }}</label>
@@ -157,6 +164,7 @@
                     </div>
                     <p class="co-error" data-checkout-error role="alert" hidden></p>
                     <button type="submit" class="order__info-send btn-4 co-submit" data-checkout-submit data-loading-text="{{ co_text_sending }}"{% if (shipping_required and not shipping_options) or not payment_methods %} disabled{% endif %}>{{ co_button_place_order }}</button>
+                    {% if not logged %}<p class="co-guest-note">{{ co_text_guest_note }}</p>{% endif %}
                     <p class="co-consent">{{ co_text_consent }}</p>
                     <a href="{{ cart }}" class="co-back">
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>

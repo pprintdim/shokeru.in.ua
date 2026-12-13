@@ -125,20 +125,27 @@ class ControllerCheckoutShippingAddress extends Controller {
 					unset($this->session->data['shipping_methods']);
 				}
 			} else {
-				if ((utf8_strlen($this->request->post['firstname']) < 1) || (utf8_strlen($this->request->post['firstname']) > 32)) {
-					$json['error']['firstname'] = $this->language->get('error_firstname');
+				foreach (array('firstname', 'lastname', 'address_1', 'address_2', 'city', 'company') as $key) {
+					$this->request->post[$key] = trim(isset($this->request->post[$key]) && is_scalar($this->request->post[$key]) ? (string)$this->request->post[$key] : '');
 				}
 
-				if ((utf8_strlen($this->request->post['lastname']) < 1) || (utf8_strlen($this->request->post['lastname']) > 32)) {
-					$json['error']['lastname'] = $this->language->get('error_lastname');
+				// ті самі правила, що й для гостя (checkout/guest): ім'я з апострофом/дефісом, прізвище необов'язкове
+				$name_re = '/^[A-Za-zА-ЯЁІЇЄҐа-яёіїєґ][A-Za-zА-ЯЁІЇЄҐа-яёіїєґ\'’ʼ`\- ]{0,30}[A-Za-zА-ЯЁІЇЄҐа-яёіїєґ]$/u';
+
+				if (!preg_match($name_re, $this->request->post['firstname'])) {
+					$json['error']['firstname'] = $this->language->get('co_error_firstname');
+				}
+
+				if ($this->request->post['lastname'] !== '' && !preg_match($name_re, $this->request->post['lastname'])) {
+					$json['error']['lastname'] = $this->language->get('co_error_lastname');
 				}
 
 				if ((utf8_strlen($this->request->post['address_1']) < 3) || (utf8_strlen($this->request->post['address_1']) > 128)) {
-					$json['error']['address_1'] = $this->language->get('error_address_1');
+					$json['error']['address_1'] = $this->language->get('co_error_np_point');
 				}
 
 				if ((utf8_strlen($this->request->post['city']) < 2) || (utf8_strlen($this->request->post['city']) > 128)) {
-					$json['error']['city'] = $this->language->get('error_city');
+					$json['error']['city'] = $this->language->get('co_error_city');
 				}
 
 				$this->load->model('localisation/country');

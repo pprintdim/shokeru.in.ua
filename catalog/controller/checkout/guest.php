@@ -1,11 +1,5 @@
 <?php
 class ControllerCheckoutGuest extends Controller {
-	private function isValidPhone($value) {
-		$digits = preg_replace('/\D+/', '', (string)$value);
-
-		return utf8_strlen($digits) >= 10 && utf8_strlen($digits) <= 15;
-	}
-
 	public function index() {
 		$this->load->language('checkout/checkout');
 
@@ -155,15 +149,25 @@ class ControllerCheckoutGuest extends Controller {
 			'lastname' => '',
 			'email' => '',
 			'telephone' => '',
-			'address_1' => '---',
+			'address_1' => '',
 			'address_2' => '',
-			'city' => '---',
+			'city' => '',
 			'postcode' => '00000',
 			'country_id' => (string)$this->config->get('config_country_id'),
 			'zone_id' => '0',
 			'company' => '',
 			'custom_field' => array()
 		), $this->request->post);
+
+		foreach (array('firstname', 'lastname', 'email', 'telephone', 'address_1', 'address_2', 'city', 'company') as $key) {
+			$post[$key] = trim(is_scalar($post[$key]) ? (string)$post[$key] : '');
+		}
+
+		// без доставки (лише сертифікати) адреса не потрібна
+		if (!$this->cart->hasShipping()) {
+			$post['address_1'] = $post['address_1'] !== '' ? $post['address_1'] : '---';
+			$post['city'] = $post['city'] !== '' ? $post['city'] : '---';
+		}
 
 		// Validate if customer is logged in.
 		if ($this->customer->isLogged()) {
@@ -175,34 +179,44 @@ class ControllerCheckoutGuest extends Controller {
 			$json['redirect'] = $this->url->link('checkout/cart');
 		}
 
-		// Check if guest checkout is available.
-		if (!$this->config->get('config_checkout_guest') || $this->config->get('config_customer_price') || $this->cart->hasDownload()) {
+		// Оформлення без реєстрації (як autochemicals, 2026-12-13): гість замовляє завжди, незалежно від
+		// config_checkout_guest; акаунт не створюється. Лишаються лише технічні винятки OpenCart.
+		if ($this->config->get('config_customer_price') || $this->cart->hasDownload()) {
 			$json['redirect'] = $this->url->link('checkout/checkout', '', true);
 		}
 
 		if (!$json) {
-			if ((utf8_strlen($post['firstname']) < 1) || (utf8_strlen($post['firstname']) > 32)) {
-				$json['error']['firstname'] = $this->language->get('error_firstname');
+			// ім'я/прізвище: літери (укр/рос/лат) з апострофом, дефісом і пробілом — «Мар'яна», «Анна-Марія», «Ґудзь»
+			$name_re = '/^[A-Za-zА-ЯЁІЇЄҐа-яёіїєґ][A-Za-zА-ЯЁІЇЄҐа-яёіїєґ\'’ʼ`\- ]{0,30}[A-Za-zА-ЯЁІЇЄҐа-яёіїєґ]$/u';
+
+			if (!preg_match($name_re, $post['firstname'])) {
+				$json['error']['firstname'] = $this->language->get('co_error_firstname');
 			}
 
-			if ((utf8_strlen($post['lastname']) < 1) || (utf8_strlen($post['lastname']) > 32)) {
-				$json['error']['lastname'] = $this->language->get('error_lastname');
+			// прізвище необов'язкове — перевіряємо, лише якщо вписане
+			if ($post['lastname'] !== '' && !preg_match($name_re, $post['lastname'])) {
+				$json['error']['lastname'] = $this->language->get('co_error_lastname');
 			}
 
-			if ((utf8_strlen($post['email']) > 96) || !filter_var($post['email'], FILTER_VALIDATE_EMAIL)) {
-				$json['error']['email'] = $this->language->get('error_email');
+			// пошта необов'язкова; якщо вписана — має бути коректною (без пошти лист покупцю не шлемо — mail/order)
+			if ($post['email'] !== '' && ((utf8_strlen($post['email']) > 96) || !filter_var($post['email'], FILTER_VALIDATE_EMAIL))) {
+				$json['error']['email'] = $this->language->get('co_error_email');
 			}
 
-			if (!$this->isValidPhone($post['telephone'])) {
-				$json['error']['telephone'] = $this->language->get('error_telephone');
+			// телефон уже нормалізований startup/phone.php до +380…; перевірка та сама, що й у решті магазину
+			$this->load->library('phone');
+
+			if (!Phone::valid($post['telephone'])) {
+				$json['error']['telephone'] = $this->language->get('co_error_telephone');
 			}
 
+			// доставка лише Новою Поштою: місто й відділення / поштомат обов'язкові
 			if ((utf8_strlen($post['address_1']) < 3) || (utf8_strlen($post['address_1']) > 128)) {
-				$json['error']['address_1'] = $this->language->get('error_address_1');
+				$json['error']['address_1'] = $this->language->get('co_error_np_point');
 			}
 
 			if ((utf8_strlen($post['city']) < 2) || (utf8_strlen($post['city']) > 128)) {
-				$json['error']['city'] = $this->language->get('error_city');
+				$json['error']['city'] = $this->language->get('co_error_city');
 			}
 
 			$this->load->model('localisation/country');

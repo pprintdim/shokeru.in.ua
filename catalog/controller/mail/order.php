@@ -42,6 +42,12 @@ class ControllerMailOrder extends Controller {
 	}
 		
 	public function add($order_info, $order_status_id, $comment, $notify) {
+		// гість без пошти (оформлення без реєстрації, 2026-12-13): листа покупцю нема куди слати — Mail кинув би виняток
+		// ще ДО запису історії замовлення (подія before), і замовлення лишилось би «відсутнім»
+		if (!filter_var((string)$order_info['email'], FILTER_VALIDATE_EMAIL)) {
+			return;
+		}
+
 		// Check for any downloadable products
 		$download_status = false;
 
@@ -276,6 +282,11 @@ class ControllerMailOrder extends Controller {
 	}
 	
 	public function edit($order_info, $order_status_id, $comment) {
+		// гість без пошти — сповіщення про статус нема куди слати
+		if (!filter_var((string)$order_info['email'], FILTER_VALIDATE_EMAIL)) {
+			return;
+		}
+
 		$language = new Language($order_info['language_code']);
 		$language->load($order_info['language_code']);
 		$language->load('mail/order_edit');

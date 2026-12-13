@@ -155,6 +155,12 @@ class ControllerCheckoutShippingMethod extends Controller {
 			$json['error']['warning'] = $this->language->get('error_shipping');
 		}
 
+		// доставка лише Новою Поштою (як autochemicals, 2026-12-13): інший код не приймаємо й не підміняємо
+		// першим доступним — навіть якщо перевізник лишився ввімкненим в адмінці
+		if (!$json && ((isset($this->request->post['shipping_method']) ? (string)$this->request->post['shipping_method'] : '') !== 'delivery.novaposhta' || $shipping_quote['code'] !== 'delivery.novaposhta')) {
+			$json['error']['warning'] = $this->language->get('co_error_np_only');
+		}
+
 		$np_type = isset($this->request->post['np_delivery_type']) ? strip_tags($this->request->post['np_delivery_type']) : '';
 
 		if (!$json && $np_type) {

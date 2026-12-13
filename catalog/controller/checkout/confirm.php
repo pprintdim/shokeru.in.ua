@@ -53,6 +53,12 @@ class ControllerCheckoutConfirm extends Controller {
 			}
 		}
 
+		// лише Нова Пошта + накладений платіж (як autochemicals, 2026-12-13): замовлення з іншим перевізником
+		// чи способом оплати не створюємо, хоч би що лежало в сесії
+		if (!$redirect && (($this->cart->hasShipping() && (isset($this->session->data['shipping_method']['code']) ? $this->session->data['shipping_method']['code'] : '') !== 'delivery.novaposhta') || (isset($this->session->data['payment_method']['code']) ? $this->session->data['payment_method']['code'] : '') !== 'cod')) {
+			$redirect = $this->url->link('checkout/checkout', '', true);
+		}
+
 		if (!$redirect) {
 			$order_data = array();
 
