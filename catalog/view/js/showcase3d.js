@@ -151,7 +151,8 @@
 	// свайп на телефоні
 	var x0 = null;
 
-	root.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+	// свайп по мінікаруселі крутить її саму, а не слайди
+	root.addEventListener('touchstart', function (e) { x0 = e.target.closest && e.target.closest('[data-scc-mini]') ? null : e.touches[0].clientX; }, { passive: true });
 	root.addEventListener('touchend', function (e) {
 		if (x0 === null) return;
 
@@ -213,7 +214,7 @@
 
 			slide.classList.toggle('is-active', on);
 			slide.setAttribute('aria-hidden', on ? 'false' : 'true');
-			Array.prototype.forEach.call(slide.querySelectorAll('.scc__more'), function (a) { a.tabIndex = on ? 0 : -1; });
+			Array.prototype.forEach.call(slide.querySelectorAll('.scc__more, [data-scc-mini-item]'), function (a) { a.tabIndex = on ? 0 : -1; });
 		});
 		tabs.forEach(function (tab, k) {
 			tab.classList.toggle('is-active', k === i);
@@ -240,7 +241,8 @@
 
 	var x0 = null;
 
-	root.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+	// свайп по мінікаруселі крутить її саму, а не слайди
+	root.addEventListener('touchstart', function (e) { x0 = e.target.closest && e.target.closest('[data-scc-mini]') ? null : e.touches[0].clientX; }, { passive: true });
 	root.addEventListener('touchend', function (e) {
 		if (x0 === null) return;
 
@@ -250,4 +252,87 @@
 
 		if (Math.abs(dx) > 50) go(dx < 0 ? active + 1 : active - 1);
 	}, { passive: true });
+})();
+
+// Мінікарусель товарів у слайді секції категорій (data-scc-mini): 3–5 медальйонів по еліпсу, передній — більший, під ним назва й ціна.
+// Крутиться сама кожні 3,2 с, лише коли слайд активний і на екрані; пауза під курсором і фокусом; свайп крутить вручну.
+// Клік по будь-якому медальйону — звичайне посилання на сторінку товару.
+(function () {
+	var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+	Array.prototype.forEach.call(document.querySelectorAll('[data-scc-mini]'), function (mini) {
+		var items = Array.prototype.slice.call(mini.querySelectorAll('[data-scc-mini-item]'));
+		var cap = mini.querySelector('[data-scc-mini-cap]');
+		var nameEl = mini.querySelector('[data-scc-mini-name]');
+		var priceEl = mini.querySelector('[data-scc-mini-price]');
+		var slide = mini.closest('[data-scc-slide]');
+		var n = items.length;
+		var front = 0;
+		var hover = false;
+		var seen = !('IntersectionObserver' in window);
+
+		if (n < 2) return;
+
+		function render(first) {
+			items.forEach(function (item, i) {
+				var d = (i - front + n) % n;
+
+				if (d > n / 2) d -= n;
+
+				var a = d * 2 * Math.PI / n;
+
+				item.style.setProperty('--sin', Math.sin(a).toFixed(4));
+				item.style.setProperty('--depth', ((1 + Math.cos(a)) / 2).toFixed(4));
+				item.style.zIndex = 10 - Math.abs(d);
+				item.classList.toggle('is-front', d === 0);
+			});
+
+			var cur = items[front];
+
+			if (first || !cap) return;
+
+			cap.classList.add('is-swap');
+			setTimeout(function () {
+				nameEl.textContent = cur.getAttribute('data-name');
+				priceEl.textContent = cur.getAttribute('data-price');
+				cap.href = cur.href;
+				cap.classList.remove('is-swap');
+			}, 300);
+		}
+
+		function step(k) { front = (front + k + n) % n; render(); }
+
+		render(true);
+
+		mini.addEventListener('mouseenter', function () { hover = true; });
+		mini.addEventListener('mouseleave', function () { hover = false; });
+
+		if (!seen) new IntersectionObserver(function (e) { seen = e[0].isIntersecting; }).observe(mini);
+
+		if (!reduced) {
+			setInterval(function () {
+				if (hover || !seen || document.hidden || mini.contains(document.activeElement)) return;
+				if (slide && !slide.classList.contains('is-active')) return;
+				step(1);
+			}, 3200);
+		}
+
+		var x0 = null;
+
+		mini.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+		mini.addEventListener('touchend', function (e) {
+			if (x0 === null) return;
+
+			var dx = e.changedTouches[0].clientX - x0;
+
+			x0 = null;
+
+			if (Math.abs(dx) > 30) step(dx < 0 ? 1 : -1);
+		}, { passive: true });
+
+		// фокус клавіатурою на медальйоні — повертаємо його вперед
+		items.forEach(function (item, i) {
+			item.addEventListener('focus', function () { if (i !== front) { front = i; render(); } });
+		});
+	});
 })();

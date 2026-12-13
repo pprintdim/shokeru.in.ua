@@ -123,7 +123,30 @@ class ControllerProductShowcase3d extends Controller {
 			$category_id = (int)end($parts);
 			$total = $category_id ? (int)$this->model_catalog_product->getTotalProducts(array('filter_category_id' => $category_id, 'filter_sub_category' => true)) : 0;
 
+			// мінікарусель: до 5 товарів категорії (у наявності першими, далі за порядком сортування)
+			$products = array();
+
+			if ($category_id) {
+				foreach ($this->model_catalog_product->getProducts(array('filter_category_id' => $category_id, 'filter_sub_category' => true, 'sort' => 'p.sort_order', 'order' => 'ASC', 'start' => 0, 'limit' => 12)) as $product) {
+					if (!$product['image'] || !is_file(DIR_IMAGE . $product['image'])) {
+						continue;
+					}
+
+					$products[] = array(
+						'name'  => $product['name'],
+						'thumb' => $this->model_tool_image->resize($product['image'], 320, 320),
+						'price' => $this->currency->format($this->tax->calculate($product['special'] ? $product['special'] : $product['price'], $product['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']),
+						'href'  => $this->url->link('product/product', 'product_id=' . $product['product_id']),
+						'stock' => (int)$product['quantity'] > 0 ? 0 : 1
+					);
+				}
+
+				usort($products, function ($a, $b) { return $a['stock'] - $b['stock']; });
+				$products = array_slice($products, 0, 5);
+			}
+
 			$cats[] = array(
+				'products' => count($products) >= 3 ? $products : array(),
 				'name'   => $title,
 				'accent' => $accent,
 				'paras'  => $paras,
