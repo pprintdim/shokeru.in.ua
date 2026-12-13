@@ -291,34 +291,12 @@ class ControllerCommonHeader extends Controller {
 	}
 
 	/**
-	 * GA4 test mode: no analytics data leaves the browser, every gtag() event is printed to the console instead
-	 * (the same idea as config_ga4_debug on hydrophob.net.ua). On for everybody with config_ga4_test
-	 * (Settings -> Server); for one browser with ?test=1 (cookie shk_test for 30 days, ?test=0 turns it off);
-	 * and automatically while the same browser is logged into the admin panel (shared OC session) —
-	 * so our own test orders never reach GA4 and the Google Ads conversions imported from it.
+	 * GA4 test mode, the same as config_ga4_debug on hydrophob.net.ua: one switch in Settings -> Server
+	 * (config_ga4_test). While it is on, no analytics data leaves the browser — every gtag() event is printed to
+	 * the console instead, so test orders never reach GA4 and the Google Ads conversions imported from it.
 	 */
 	private function isGa4Test() {
-		if ($this->config->get('config_ga4_test')) {
-			return true;
-		}
-
-		$cookie = !empty($this->request->cookie['shk_test']);
-
-		if (isset($this->request->get['test']) && !is_array($this->request->get['test'])) {
-			$cookie = (string)$this->request->get['test'] === '1';
-
-			if (!headers_sent()) {
-				setcookie('shk_test', $cookie ? '1' : '', array(
-					'expires'  => $cookie ? time() + 30 * 86400 : time() - 3600,
-					'path'     => '/',
-					'secure'   => !empty($this->request->server['HTTPS']),
-					'httponly' => false,
-					'samesite' => 'Lax'
-				));
-			}
-		}
-
-		return $cookie || !empty($this->session->data['user_id']);
+		return (bool)$this->config->get('config_ga4_test');
 	}
 
 	/**

@@ -225,7 +225,7 @@ $_['entry_youtube'] = 'YouTube';
 $_['entry_ga4_id'] = 'Google Analytics 4 (Measurement ID)';
 $_['entry_ga4_test'] = 'GA4 test mode';
 $_['help_ga4_id'] = 'GA4 stream id like G-XXXXXXXXXX. Leave empty to output no analytics tag on the storefront; the cookie consent drives Consent Mode.';
-$_['help_ga4_test'] = 'Yes — analytics sends nothing: every event (cart, lead, purchase) is only printed to the browser console and no Google Ads conversion is counted. For a single browser it is turned on with ?test=1 in the address (?test=0 turns it off) and automatically while the admin panel is open.';
+$_['help_ga4_test'] = 'Yes — analytics sends nothing: every event (cart, lead, purchase) is only printed to the browser console and no Google Ads conversion is counted. Applies to every visitor — switch back to No after testing.';
 $_['entry_quick_order_email'] = 'E-Mail for one-click orders';
 $_['help_quick_order_email'] = 'Where to send requests from the "Buy in one click" popup. Empty — the store e-mail is used.';
 $_['entry_noindex'] = 'Hide site from search engines (noindex)';
