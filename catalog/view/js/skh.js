@@ -103,7 +103,7 @@
 		if (!dirty && Math.abs(f - drawnF) < 0.01 && Math.abs(objX - drawnX) < 0.3 && Math.abs(k - drawnK) < 0.0005 && Math.abs(yOff - drawnY) < 0.3 && Math.abs(glow - drawnG) < 0.005) return;
 		dirty = false; drawnF = f; drawnX = objX; drawnK = k; drawnY = yOff; drawnG = glow;
 		// ПК: кадр на всю висоту сцени, центр моделі — у точці objX; телефон: модель у верхніх ~60 % (картка знизу)
-		const s = (DESK ? (H / FH) * 1.04 : Math.min((H * 0.6) / FH, (W * 1.1) / FW)) * k;
+		const s = (DESK ? (H / FH) * 0.86 : Math.min((H * 0.6) / FH, (W * 1.1) / FW)) * k;
 		const dw = FW * s, dh = FH * s;
 		const dx = objX - OBJ_X * dw;
 		const dy = (DESK ? H * 0.5 : H * 0.31) - OBJ_Y * dh + yOff;
