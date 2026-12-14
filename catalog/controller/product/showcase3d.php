@@ -112,18 +112,20 @@ class ControllerProductShowcase3d extends Controller {
 		$phone = (string)$this->config->get('config_telephone');
 		$l = $this->language;
 
+		// 4 кроки: мовні ключі skh_1/2/3/5 (картку skh_4 «гарантія» прибрано — гарантію називає фінальна картка);
 		// кадр-зупинка кожної картки (номер кадру в послідовності 0..193) і бік картки на ПК
-		$stops = array(36, 70, 104, 150, 174);
-		$pos = array('r', 'l', 'r', 'l', 'r');
+		$keys = array(1, 2, 3, 5);
+		$stops = array(36, 70, 104, 174);
+		$pos = array('r', 'l', 'r', 'l');
 		$cards = array();
 
-		for ($i = 1; $i <= 5; $i++) {
+		foreach ($keys as $k => $i) {
 			$buttons = array();
 
 			if ($i == 1) {
 				$buttons[] = array('class' => 'btn', 'text' => $l->get('skh_btn_more'), 'href' => $href);
 				$buttons[] = array('class' => 'btn-5', 'text' => $l->get('skh_btn_catalog'), 'href' => $this->url->link('product/shop'));
-			} elseif ($i == 4) {
+			} elseif ($i == 3) {
 				$buttons[] = array('class' => 'btn-5', 'text' => $l->get('skh_btn_specs'), 'href' => $href);
 			} elseif ($i == 5) {
 				if ($product) {
@@ -136,9 +138,9 @@ class ControllerProductShowcase3d extends Controller {
 			}
 
 			$cards[] = array(
-				'n'       => sprintf('%02d', $i),
-				'pos'     => $pos[$i - 1],
-				'stop'    => $stops[$i - 1],
+				'n'       => sprintf('%02d', $k + 1),
+				'pos'     => $pos[$k],
+				'stop'    => $stops[$k],
 				'eyebrow' => sprintf($l->get('skh_' . $i . '_eyebrow'), $price),
 				'title'   => $l->get('skh_' . $i . '_title'),
 				'accent'  => $i == 1 ? $l->get('skh_1_accent') : '',

@@ -129,7 +129,10 @@
 	const progress = () => clamp((scrollY - start) / (end - start));
 
 	// ── кадр
-	let cur = 0, sp = progress(), last = performance.now(), visible = true;
+	let cur = 0, sp = progress(), last = performance.now(), visible = true, tw = 0;
+	// «подих» у стоянці: модель не завмирає на кадрі-зупинці, а ледь погойдується навколо нього (±SWAY кадрів, період 5 с)
+	const SWAY = 4, SWAY_T = 5;
+	let rest = 0, restPh = 0;
 	// інтро: на старті модель докручується з кадру 0 до першої зупинки (якщо листи встигли)
 	let intro = sp < 0.001 ? 0 : -1, introT = 0;
 	const setCard = k => {
@@ -161,6 +164,11 @@
 			else f = STOPS[0];
 		}
 
+		const settled = intro < 0 && !tw && Math.abs(p - sp) < 0.0006;
+		rest += ((settled ? 1 : 0) - rest) * (1 - Math.exp(-dt * (settled ? 0.9 : 8)));
+		if (rest < 0.002 && !settled) { rest = 0; restPh = 0; } else restPh += dt;
+		f += rest * SWAY * Math.sin(restPh * 2 * Math.PI / SWAY_T);
+
 		const objX = DESK ? sideX(SIDE[i0]) + (sideX(SIDE[i0 + 1]) - sideX(SIDE[i0])) * ease(u) : W / 2;
 		draw(clamp(f, 0, COUNT - 1), objX);
 		if (visible && !document.hidden) requestAnimationFrame(frame);
@@ -175,20 +183,24 @@
 	// ── ПК: покрокова прокрутка закріпленої зони
 	const at = i => start + (end - start) * (i / (N - 1));
 	const nearest = () => Math.round(progress() * (N - 1));
-	let idx = 0, busyUntil = 0, lastT = 0, lastMag = 0, acc = 0, mode = 'eat', below = false, tw = 0;
+	let idx = 0, busyUntil = 0, stepT = 0, lastT = 0, lastMag = 0, acc = 0, mode = 'eat', below = false;
+	// з місця — плавний розгін і гальмування; якщо попередній перехід ще йде — без повторного розгону (ease-out)
+	const easeOut = x => 1 - Math.pow(1 - clamp(x), 3);
 	const tween = (y, dur) => {
+		const fn = tw ? easeOut : ease;
 		cancelAnimationFrame(tw);
 		const y0 = scrollY, t0 = performance.now();
 		const step = now => {
 			const k = clamp((now - t0) / (dur * 1000));
-			scrollTo({ top: y0 + (y - y0) * ease(k), behavior: 'instant' });
+			scrollTo({ top: y0 + (y - y0) * fn(k), behavior: 'instant' });
 			if (k < 1) tw = requestAnimationFrame(step); else tw = 0;
 		};
 		tw = requestAnimationFrame(step);
 	};
 	const go = (i, now) => {
-		const dur = clamp(Math.abs(STOPS[i] - STOPS[idx]) / 15 / 1.7, 0.9, 1.5);
-		idx = i; acc = 0; busyUntil = now + dur * 1000 + 220;
+		const dur = clamp(Math.abs(STOPS[i] - STOPS[idx]) / 15 / 1.8, 1, 1.6);
+		// інерцію жесту, що запустив крок, ковтаємо лише першу половину переходу — далі новий жест одразу веде на наступну картку
+		idx = i; acc = 0; stepT = now; busyUntil = now + dur * 500;
 		tween(at(i), dur);
 	};
 
@@ -198,13 +210,15 @@
 		const d = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY, mag = Math.abs(d);
 		if (!mag) return;
 		// новий жест, а не хвіст інерції: пауза між подіями або різкий ріст сили
-		const startG = now - lastT > 160 || (mode !== 'native' && mag > lastMag * 1.6 + 6);
+		let startG = now - lastT > 160 || (mode !== 'native' && mag > lastMag * 1.6 + 6);
+		// дрібний хвіст інерції після паузи — не новий жест
+		if (startG && mag < 10 && now - stepT < 1800) startG = false;
 		lastT = now; lastMag = mag;
 		measure();
 		const inZone = y >= start - 2 && y <= end + 2;
 		if (startG) {
-			const busy = tw || now < busyUntil, dir = d > 0 ? 1 : -1, LAST = N - 1;
-			if (!busy) idx = nearest();
+			const busy = now < busyUntil, dir = d > 0 ? 1 : -1, LAST = N - 1;
+			if (!busy && !tw) idx = nearest();
 			acc = 0; below = y > end + 2;
 			if (!inZone) mode = 'native';
 			else if (busy) mode = 'eat';
