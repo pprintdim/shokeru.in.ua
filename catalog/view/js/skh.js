@@ -105,7 +105,7 @@
 		const glowTex = (() => {
 			const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d');
 			const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
-			g.addColorStop(0, 'rgba(197,255,36,.55)'); g.addColorStop(0.45, 'rgba(197,255,36,.14)'); g.addColorStop(1, 'rgba(197,255,36,0)');
+			g.addColorStop(0, 'rgba(197,255,36,.32)'); g.addColorStop(0.35, 'rgba(197,255,36,.12)'); g.addColorStop(0.7, 'rgba(197,255,36,.03)'); g.addColorStop(1, 'rgba(197,255,36,0)');
 			x.fillStyle = g; x.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
 		})();
 		const floor = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -226,8 +226,8 @@
 			pivot.position.set(x, y, z);
 			pivot.scale.setScalar(sc * (0.86 + 0.14 * e));
 			floor.position.set(x, y - 1.15 * sc, z - 0.4);
-			floor.scale.set(2.6 * sc, 0.7 * sc, 1);
-			floor.material.opacity = (0.22 + (burst > 0 ? 0.25 : 0)) * e;
+			floor.scale.set(3.4 * sc, 0.8 * sc, 1);
+			floor.material.opacity = (0.16 + (burst > 0 ? 0.14 : 0)) * e * (1 - 0.6 * arcK);
 
 			// розряд: на приході на новий крок — одразу, далі сплесками раз на 2–3 с; на переході приглушений
 			const level = lerp(A.arc, B.arc, k) * (moving ? 0.6 : 1);
