@@ -113,9 +113,9 @@ class ControllerProductShowcase3d extends Controller {
 		$l = $this->language;
 
 		// 4 кроки: мовні ключі skh_1/2/3/5 (картку skh_4 «гарантія» прибрано — гарантію називає фінальна картка);
-		// кадр-зупинка кожної картки (номер кадру в послідовності 0..193) і бік картки на ПК
+		// кадр-зупинка кожної картки (ролик — рівний оберт 360° за 200 кадрів, 20 fps) і бік картки на ПК
 		$keys = array(1, 2, 3, 5);
-		$stops = array(36, 70, 104, 174);
+		$stops = array(12, 62, 115, 165);
 		$pos = array('r', 'l', 'r', 'l');
 		$cards = array();
 
@@ -152,7 +152,7 @@ class ControllerProductShowcase3d extends Controller {
 		return array(
 			'label'    => $l->get('skh_label'),
 			'hint'     => $l->get('skh_hint'),
-			'count'    => 194,
+			'count'    => 200,
 			'frames'   => $dir . 'd/',
 			'mframes'  => $dir . 'm/',
 			'ver'      => (int)@filemtime(DIR_ROOT . $dir . 'd/s01.webp'),

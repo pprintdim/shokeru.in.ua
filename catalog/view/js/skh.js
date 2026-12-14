@@ -1,5 +1,5 @@
 // Скрол-хедер тестової сторінки (product/showcase3d): оберт ОСА 928 Power кадрами на canvas.
-// Кадри — листи 4×4 (16 кадрів у файлі, 15 fps): ПК — 1280×720 (d/), телефон — 540×720 з моделлю по центру (m/).
+// Кадри — листи 4×4 (16 кадрів у файлі, 20 fps, рівний оберт 360°): ПК — 1280×720 (d/), телефон — 540×720 з моделлю по центру (m/).
 // Секція закріплена (sticky); прогрес закріплення p 0..1 → безперервний індекс картки s = p·(N−1):
 // кадр = між кадрами-зупинками сусідніх карток (дробовий кадр = суміш двох сусідніх), картка = найближча до s.
 // ПК: модель відпливає від картки (картка праворуч — модель ліворуч і навпаки); один жест колеса/тачпада = один крок,
@@ -18,9 +18,9 @@
 	const SIDE = cards.map(c => c.dataset.pos);
 	const COUNT = +host.dataset.count || 1, PER = 16, COLS = 4;
 	const FW = DESK ? 1280 : 540, FH = 720;
-	// центр моделі в кадрі (частки ширини/висоти) — модель у вихідному ролику стоїть праворуч
-	const OBJ_X = DESK ? 0.746 : 0.5, OBJ_Y = 0.53;
-	const BG = '#101614';
+	// центр моделі в кадрі (частки ширини/висоти) — у ролику модель по центру
+	const OBJ_X = DESK ? 0.511 : 0.5, OBJ_Y = 0.53, FPS = 20;
+	const BG = '#0f1614';
 	const base = DESK ? host.dataset.frames : host.dataset.mframes;
 	const ver = host.dataset.ver || '';
 	const sticky = host.querySelector('.skh__sticky');
@@ -87,7 +87,7 @@
 	const feather = (dx, dy, dw, dh) => {
 		const e = Math.min(90, dw * 0.12);
 		ctx.globalAlpha = 1;
-		const side = (x0, x1) => { const g = ctx.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, BG); g.addColorStop(1, 'rgba(16,22,20,0)'); ctx.fillStyle = g; ctx.fillRect(Math.min(x0, x1), dy, Math.abs(x1 - x0), dh); };
+		const side = (x0, x1) => { const g = ctx.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, BG); g.addColorStop(1, 'rgba(15,22,20,0)'); ctx.fillStyle = g; ctx.fillRect(Math.min(x0, x1), dy, Math.abs(x1 - x0), dh); };
 		side(dx, dx + e); side(dx + dw, dx + dw - e);
 		ctx.fillStyle = BG;
 		if (dx > 0) ctx.fillRect(0, 0, Math.ceil(dx), H);
@@ -224,7 +224,7 @@
 		tw = requestAnimationFrame(step);
 	};
 	const go = (i, now) => {
-		const dur = clamp(Math.abs(STOPS[i] - STOPS[idx]) / 15 / 1.3, 1.4, 2.1);
+		const dur = clamp(Math.abs(STOPS[i] - STOPS[idx]) / FPS / 1.3, 1.4, 2.1);
 		// інерцію жесту, що запустив крок, ковтаємо лише першу половину переходу — далі новий жест одразу веде на наступну картку
 		idx = i; acc = 0; stepT = now; busyUntil = now + dur * 500;
 		tween(at(i), dur);
