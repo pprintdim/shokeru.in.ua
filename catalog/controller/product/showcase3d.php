@@ -121,6 +121,10 @@ class ControllerProductShowcase3d extends Controller {
 			}
 
 			$html = (string)$this->load->controller('extension/module/slideshow', $setting);
+
+			// слайдер героя ініціалізує script.js лише коли є Swiper (на головній його підключають інші модулі)
+			$this->document->addStyle('https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css');
+			$this->document->addScript('https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js');
 			$dir = 'image/catalog/hero/test/';
 			$v = function ($f) use ($dir) { return $dir . $f . '?v=' . (int)@filemtime(DIR_IMAGE . 'catalog/hero/test/' . $f); };
 
