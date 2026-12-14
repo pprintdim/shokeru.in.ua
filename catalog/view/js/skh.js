@@ -94,18 +94,19 @@
 		if (dx + dw < W) ctx.fillRect(Math.floor(dx + dw), 0, W, H);
 	};
 
-	let drawnF = -1, drawnX = NaN, ready = false;
-	const draw = (f, objX) => {
+	let drawnF = -1, drawnX = NaN, drawnK = 1, drawnY = 0, drawnG = 0, ready = false;
+	// f — кадр (дробовий), objX — центр моделі по X, k — масштаб («відхід» на переході), yOff — паралакс по Y, glow — світіння під моделлю 0..1
+	const draw = (f, objX, k = 1, yOff = 0, glow = 0) => {
 		const fi = Math.floor(f), a = f - fi;
 		const f0 = loaded(fi);
 		if (f0 < 0 || !W) return;
-		if (!dirty && Math.abs(f - drawnF) < 0.01 && Math.abs(objX - drawnX) < 0.3) return;
-		dirty = false; drawnF = f; drawnX = objX;
+		if (!dirty && Math.abs(f - drawnF) < 0.01 && Math.abs(objX - drawnX) < 0.3 && Math.abs(k - drawnK) < 0.0005 && Math.abs(yOff - drawnY) < 0.3 && Math.abs(glow - drawnG) < 0.005) return;
+		dirty = false; drawnF = f; drawnX = objX; drawnK = k; drawnY = yOff; drawnG = glow;
 		// ПК: кадр на всю висоту сцени, центр моделі — у точці objX; телефон: модель у верхніх ~60 % (картка знизу)
-		const s = DESK ? (H / FH) * 1.04 : Math.min((H * 0.6) / FH, (W * 1.1) / FW);
+		const s = (DESK ? (H / FH) * 1.04 : Math.min((H * 0.6) / FH, (W * 1.1) / FW)) * k;
 		const dw = FW * s, dh = FH * s;
 		const dx = objX - OBJ_X * dw;
-		const dy = (DESK ? H * 0.5 : H * 0.31) - OBJ_Y * dh;
+		const dy = (DESK ? H * 0.5 : H * 0.31) - OBJ_Y * dh + yOff;
 		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 		ctx.globalAlpha = 1;
 		ctx.fillStyle = BG;
@@ -113,6 +114,17 @@
 		blit(f0, 1, dx, dy, dw, dh);
 		if (f0 === fi && a > 0.02 && fi + 1 < COUNT && loaded(fi + 1) === fi + 1) blit(fi + 1, a, dx, dy, dw, dh);
 		feather(dx, dy, dw, dh);
+		// світіння «підлоги» під моделлю (лайм бренду), розгорається на переході й біля курсора
+		if (glow > 0.01) {
+			const gx = objX, gy = dy + dh * 0.86, gr = dh * 0.42;
+			const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr);
+			g.addColorStop(0, 'rgba(197,255,36,' + (0.16 * glow).toFixed(3) + ')');
+			g.addColorStop(1, 'rgba(197,255,36,0)');
+			ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1; ctx.fillStyle = g;
+			ctx.save(); ctx.translate(gx, gy); ctx.scale(1, 0.32); ctx.translate(-gx, -gy);
+			ctx.fillRect(gx - gr, gy - gr, gr * 2, gr * 2);
+			ctx.restore(); ctx.globalCompositeOperation = 'source-over';
+		}
 		if (!ready) { ready = true; host.classList.add('is-ready'); }
 	};
 
@@ -133,6 +145,13 @@
 	// «подих» у стоянці: модель не завмирає на кадрі-зупинці, а ледь погойдується навколо нього (±SWAY кадрів, період 5 с)
 	const SWAY = 4, SWAY_T = 5;
 	let rest = 0, restPh = 0;
+	// курсор (ПК): модель повертається слідом (±TURN кадрів) і злегка зсувається — паралакс; без курсора повертається на місце
+	const TURN = 9, fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+	const ptr = { x: 0, y: 0, tx: 0, ty: 0, on: 0, ton: 0 };
+	if (fine) {
+		host.addEventListener('pointermove', e => { const r = host.querySelector('.skh__sticky').getBoundingClientRect(); ptr.tx = clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1); ptr.ty = clamp(((e.clientY - r.top) / r.height) * 2 - 1, -1, 1); ptr.ton = 1; }, { passive: true });
+		host.addEventListener('pointerleave', () => { ptr.tx = 0; ptr.ty = 0; ptr.ton = 0; }, { passive: true });
+	}
 	// інтро: на старті модель докручується з кадру 0 до першої зупинки (якщо листи встигли)
 	let intro = sp < 0.001 ? 0 : -1, introT = 0;
 	const setCard = k => {
@@ -169,8 +188,15 @@
 		if (rest < 0.002 && !settled) { rest = 0; restPh = 0; } else restPh += dt;
 		f += rest * SWAY * Math.sin(restPh * 2 * Math.PI / SWAY_T);
 
-		const objX = DESK ? sideX(SIDE[i0]) + (sideX(SIDE[i0 + 1]) - sideX(SIDE[i0])) * ease(u) : W / 2;
-		draw(clamp(f, 0, COUNT - 1), objX);
+		const kp = 1 - Math.exp(-dt * 3.2);
+		ptr.x += (ptr.tx - ptr.x) * kp; ptr.y += (ptr.ty - ptr.y) * kp; ptr.on += (ptr.ton - ptr.on) * kp;
+		f += ptr.x * TURN;
+		// на переході між картками модель трохи «відходить» углиб і повертається, світло під нею розгорається
+		const lift = Math.sin(Math.PI * clamp(u));
+		const k = 1 - 0.07 * lift;
+
+		const objX = (DESK ? sideX(SIDE[i0]) + (sideX(SIDE[i0 + 1]) - sideX(SIDE[i0])) * ease(u) : W / 2) + ptr.x * W * 0.012;
+		draw(clamp(f, 0, COUNT - 1), objX, k, ptr.y * H * 0.012, Math.max(lift, 0.35 * ptr.on, 0.25 * rest));
 		if (visible && !document.hidden) requestAnimationFrame(frame);
 	};
 	const run = () => { last = performance.now(); requestAnimationFrame(frame); };
@@ -198,7 +224,7 @@
 		tw = requestAnimationFrame(step);
 	};
 	const go = (i, now) => {
-		const dur = clamp(Math.abs(STOPS[i] - STOPS[idx]) / 15 / 1.8, 1, 1.6);
+		const dur = clamp(Math.abs(STOPS[i] - STOPS[idx]) / 15 / 1.3, 1.4, 2.1);
 		// інерцію жесту, що запустив крок, ковтаємо лише першу половину переходу — далі новий жест одразу веде на наступну картку
 		idx = i; acc = 0; stepT = now; busyUntil = now + dur * 500;
 		tween(at(i), dur);
