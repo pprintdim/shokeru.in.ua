@@ -99,8 +99,10 @@ class ControllerProductShowcase3d extends Controller {
 	// 5 карток по кроках скролу (тексти — skh_* у мовному файлі), ціна й телефон — живі з магазину
 	private function skh() {
 		$dir = 'catalog/view/theme/shokeru/media/hero3d/';
+		$model = 'catalog/view/theme/shokeru/media/3d/osa-928.glb';
+		$three = 'catalog/view/theme/shokeru/vendor/three/';
 
-		if (!is_file(DIR_ROOT . $dir . 'd/s01.webp')) {
+		if (!is_file(DIR_ROOT . $model) || !is_file(DIR_ROOT . $three . 'three.module.min.js')) {
 			return array();
 		}
 
@@ -113,9 +115,8 @@ class ControllerProductShowcase3d extends Controller {
 		$l = $this->language;
 
 		// 4 кроки: мовні ключі skh_1/2/3/5 (картку skh_4 «гарантія» прибрано — гарантію називає фінальна картка);
-		// кадр-зупинка кожної картки (ролик — рівний оберт 360° за 200 кадрів, 20 fps) і бік картки на ПК
+		// бік картки на ПК (модель — з протилежного боку), поза моделі на кожному кроці — у js/skh.js
 		$keys = array(1, 2, 3, 5);
-		$stops = array(12, 62, 115, 165);
 		$pos = array('r', 'l', 'r', 'l');
 		$cards = array();
 
@@ -140,7 +141,6 @@ class ControllerProductShowcase3d extends Controller {
 			$cards[] = array(
 				'n'       => sprintf('%02d', $k + 1),
 				'pos'     => $pos[$k],
-				'stop'    => $stops[$k],
 				'eyebrow' => sprintf($l->get('skh_' . $i . '_eyebrow'), $price),
 				'title'   => $l->get('skh_' . $i . '_title'),
 				'accent'  => $i == 1 ? $l->get('skh_1_accent') : '',
@@ -152,10 +152,8 @@ class ControllerProductShowcase3d extends Controller {
 		return array(
 			'label'    => $l->get('skh_label'),
 			'hint'     => $l->get('skh_hint'),
-			'count'    => 200,
-			'frames'   => $dir . 'd/',
-			'mframes'  => $dir . 'm/',
-			'ver'      => (int)@filemtime(DIR_ROOT . $dir . 'd/s01.webp'),
+			'three'    => $three,
+			'model'    => $model . '?v=' . (int)@filemtime(DIR_ROOT . $model),
 			'poster'   => $v('poster.webp'),
 			'mposter'  => $v('poster-m.webp'),
 			'script'   => 'catalog/view/js/skh.js?v=' . (int)@filemtime(DIR_ROOT . 'catalog/view/js/skh.js'),

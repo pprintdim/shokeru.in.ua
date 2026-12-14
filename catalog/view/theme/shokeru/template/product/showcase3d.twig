@@ -4,13 +4,13 @@
 <link rel="stylesheet" href="{{ style }}">
 
 {% if skh %}
-{# Скрол-хедер (тест): оберт ОСА 928 Power кадрами на canvas, секція закріплена; 5 карток по черзі праворуч/ліворуч,
-   модель відпливає від картки. Один жест колеса/тачпада = один крок (js/skh.js), телефон — кадри й картки за скролом.
+{# Скрол-хедер (тест): 3D-модель шокера (three.js, GLB), секція закріплена; 4 картки по черзі праворуч/ліворуч,
+   модель переходить у вільну половину з новою позою. Один жест колеса/тачпада = один крок (js/skh.js), телефон — за скролом.
    Без JS і при reduced-motion — постер і картки списком. Стилі — css/skh.css (префікс skh-). #}
 <link rel="stylesheet" href="{{ skh.style }}">
-<link rel="preload" href="{{ skh.poster }}" as="image" fetchpriority="high" media="(min-width: 901px)">
-<link rel="preload" href="{{ skh.mposter }}" as="image" fetchpriority="high" media="(max-width: 900px)">
-<section class="skh" data-skh data-count="{{ skh.count }}" data-frames="{{ skh.frames }}" data-mframes="{{ skh.mframes }}" data-ver="{{ skh.ver }}" aria-label="{{ skh.label }}">
+<link rel="modulepreload" href="{{ skh.three }}three.module.min.js">
+<link rel="preload" href="{{ skh.model }}" as="fetch" crossorigin>
+<section class="skh" data-skh data-three="{{ skh.three }}" data-model="{{ skh.model }}" aria-label="{{ skh.label }}">
   <div class="skh__sticky">
     <div class="skh__stage" aria-hidden="true">
       <picture>
@@ -21,7 +21,7 @@
     </div>
     <div class="skh__cards">
       {% for c in skh.cards %}
-      <article class="skh-card{{ loop.first ? ' is-cur' }}" data-pos="{{ c.pos }}" data-stop="{{ c.stop }}">
+      <article class="skh-card{{ loop.first ? ' is-cur' }}" data-pos="{{ c.pos }}">
         <p class="skh-card__tag"><span class="skh-card__n">{{ c.n }}</span>{{ c.eyebrow }}</p>
         {% if loop.first %}
         <h1 class="skh-card__title">{{ c.title }}<span>{{ c.accent }}</span></h1>

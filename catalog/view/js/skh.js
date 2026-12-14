@@ -1,34 +1,28 @@
-// Скрол-хедер тестової сторінки (product/showcase3d): оберт ОСА 928 Power кадрами на canvas.
-// Кадри — листи 4×4 (16 кадрів у файлі, 20 fps, рівний оберт 360°): ПК — 1280×720 (d/), телефон — 540×720 з моделлю по центру (m/).
-// Секція закріплена (sticky); прогрес закріплення p 0..1 → безперервний індекс картки s = p·(N−1):
-// кадр = між кадрами-зупинками сусідніх карток (дробовий кадр = суміш двох сусідніх), картка = найближча до s.
-// ПК: модель відпливає від картки (картка праворуч — модель ліворуч і навпаки); один жест колеса/тачпада = один крок,
-// перехід по часу, інерція тачпада під час кроку ковтається; вгору з першої і вниз з останньої картки — звичайний скрол.
-// Телефон: модель зверху, картка знизу, кадри й картки просто за скролом. Без JS і при reduced-motion — постер і картки списком.
+// Скрол-хедер тестової сторінки (product/showcase3d): 3D-модель шокера (three.js + GLB) у закріпленій секції.
+// Прогрес закріплення p 0..1 → безперервний індекс картки s = p·(N−1); поза моделі — між позами сусідніх карток,
+// картка на екрані — найближча до s. Модель завжди у вільній від картки половині; перехід іде дугою (відхід углиб і підйом),
+// у стоянці модель «дихає», на курсор ледь повертається, на кроках — розряд між електродами.
+// ПК: один жест колеса/тачпада = один крок (перехід по часу), інерція тачпада ковтається; вгору з першої і вниз з останньої
+// картки — звичайний скрол. Телефон: модель зверху, картка знизу, усе за скролом. Без JS і при reduced-motion — постер і картки.
 (() => {
 	const host = document.querySelector('[data-skh]');
 
 	if (!host || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
 	const DESK = matchMedia('(min-width: 901px)').matches;
+	const FINE = matchMedia('(hover: hover) and (pointer: fine)').matches;
 	const cards = [...host.querySelectorAll('.skh-card')];
 	const dots = [...host.querySelectorAll('.skh__dots li')];
 	const N = cards.length;
-	const STOPS = cards.map(c => +c.dataset.stop || 0);
 	const SIDE = cards.map(c => c.dataset.pos);
-	const COUNT = +host.dataset.count || 1, PER = 16, COLS = 4;
-	const FW = DESK ? 1280 : 540, FH = 720;
-	// центр моделі в кадрі (частки ширини/висоти) — у ролику модель по центру
-	const OBJ_X = DESK ? 0.511 : 0.5, OBJ_Y = 0.53, FPS = 20;
-	const BG = '#0f1614';
-	const base = DESK ? host.dataset.frames : host.dataset.mframes;
-	const ver = host.dataset.ver || '';
 	const sticky = host.querySelector('.skh__sticky');
 	const canvas = host.querySelector('.skh__c');
-	const ctx = canvas.getContext('2d');
 	const hint = host.querySelector('.skh__hint');
 	const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+	const lerp = (a, b, k) => a + (b - a) * k;
 	const ease = x => 0.5 - Math.cos(Math.PI * clamp(x)) / 2;
+	const damp = (lambda, dt) => 1 - Math.exp(-lambda * dt);
+	const RAD = Math.PI / 180;
 
 	host.classList.add('is-on');
 	host.style.setProperty('--skh-n', N);
@@ -38,95 +32,18 @@
 	const setTop = () => host.style.setProperty('--skh-top', (header ? header.offsetHeight : 0) + 'px');
 	setTop();
 
-	// ── листи кадрів: спершу той, де стоїть перша зупинка (і попередні — для інтро), далі решта, не більше 3 одночасно
-	const SHEETS = Math.ceil(COUNT / PER);
-	const sheets = new Array(SHEETS).fill(null);
-	const first = Math.floor(STOPS[0] / PER);
-	const queue = [first, ...Array.from({ length: SHEETS }, (_, i) => i).filter(i => i !== first)];
-	let inFlight = 0, dirty = true;
-	const pump = () => {
-		while (inFlight < 3 && queue.length) {
-			const i = queue.shift(), img = new Image();
-			inFlight++;
-			img.decoding = 'async';
-			img.onload = () => { (img.decode ? img.decode() : Promise.resolve()).catch(() => {}).then(() => { sheets[i] = img; inFlight--; dirty = true; pump(); }); };
-			img.onerror = () => { inFlight--; pump(); };
-			img.src = base + 's' + String(i + 1).padStart(2, '0') + '.webp?v=' + ver;
-		}
-	};
-	pump();
-
-	// найближчий завантажений кадр до f (поки лист не догрузився — малюємо сусідній)
-	const loaded = f => {
-		const s = Math.floor(f / PER);
-		if (sheets[s]) return f;
-		for (let d = 1; d < SHEETS; d++) {
-			if (s - d >= 0 && sheets[s - d]) return (s - d) * PER + PER - 1;
-			if (s + d < SHEETS && sheets[s + d]) return Math.min(COUNT - 1, (s + d) * PER);
-		}
-		return -1;
-	};
-
-	// ── геометрія
-	let W = 0, H = 0, dpr = 1;
-	const fit = () => {
-		dpr = Math.min(devicePixelRatio || 1, 2);
-		W = canvas.clientWidth; H = canvas.clientHeight;
-		canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-		dirty = true;
-	};
-	new ResizeObserver(() => { setTop(); fit(); }).observe(canvas);
-	fit();
-
-	const blit = (f, alpha, dx, dy, dw, dh) => {
-		const img = sheets[Math.floor(f / PER)], k = f % PER;
-		ctx.globalAlpha = alpha;
-		ctx.drawImage(img, (k % COLS) * FW, Math.floor(k / COLS) * FH, FW, FH, dx, dy, dw, dh);
-	};
-	// краї кадру розчиняються у фон (фон ролика однотонний, але шов на межі кадру не має читатись)
-	const feather = (dx, dy, dw, dh) => {
-		const e = Math.min(90, dw * 0.12);
-		ctx.globalAlpha = 1;
-		const side = (x0, x1) => { const g = ctx.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, BG); g.addColorStop(1, 'rgba(15,22,20,0)'); ctx.fillStyle = g; ctx.fillRect(Math.min(x0, x1), dy, Math.abs(x1 - x0), dh); };
-		side(dx, dx + e); side(dx + dw, dx + dw - e);
-		ctx.fillStyle = BG;
-		if (dx > 0) ctx.fillRect(0, 0, Math.ceil(dx), H);
-		if (dx + dw < W) ctx.fillRect(Math.floor(dx + dw), 0, W, H);
-	};
-
-	let drawnF = -1, drawnX = NaN, drawnK = 1, drawnY = 0, drawnG = 0, ready = false;
-	// f — кадр (дробовий), objX — центр моделі по X, k — масштаб («відхід» на переході), yOff — паралакс по Y, glow — світіння під моделлю 0..1
-	const draw = (f, objX, k = 1, yOff = 0, glow = 0) => {
-		const fi = Math.floor(f), a = f - fi;
-		const f0 = loaded(fi);
-		if (f0 < 0 || !W) return;
-		if (!dirty && Math.abs(f - drawnF) < 0.01 && Math.abs(objX - drawnX) < 0.3 && Math.abs(k - drawnK) < 0.0005 && Math.abs(yOff - drawnY) < 0.3 && Math.abs(glow - drawnG) < 0.005) return;
-		dirty = false; drawnF = f; drawnX = objX; drawnK = k; drawnY = yOff; drawnG = glow;
-		// ПК: кадр на всю висоту сцени, центр моделі — у точці objX; телефон: модель у верхніх ~60 % (картка знизу)
-		const s = (DESK ? (H / FH) * 0.86 : Math.min((H * 0.6) / FH, (W * 1.1) / FW)) * k;
-		const dw = FW * s, dh = FH * s;
-		const dx = objX - OBJ_X * dw;
-		const dy = (DESK ? H * 0.5 : H * 0.31) - OBJ_Y * dh + yOff;
-		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-		ctx.globalAlpha = 1;
-		ctx.fillStyle = BG;
-		ctx.fillRect(0, 0, W, H);
-		blit(f0, 1, dx, dy, dw, dh);
-		if (f0 === fi && a > 0.02 && fi + 1 < COUNT && loaded(fi + 1) === fi + 1) blit(fi + 1, a, dx, dy, dw, dh);
-		feather(dx, dy, dw, dh);
-		// світіння «підлоги» під моделлю (лайм бренду), розгорається на переході й біля курсора
-		if (glow > 0.01) {
-			const gx = objX, gy = dy + dh * 0.86, gr = dh * 0.42;
-			const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr);
-			g.addColorStop(0, 'rgba(197,255,36,' + (0.16 * glow).toFixed(3) + ')');
-			g.addColorStop(1, 'rgba(197,255,36,0)');
-			ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1; ctx.fillStyle = g;
-			ctx.save(); ctx.translate(gx, gy); ctx.scale(1, 0.32); ctx.translate(-gx, -gy);
-			ctx.fillRect(gx - gr, gy - gr, gr * 2, gr * 2);
-			ctx.restore(); ctx.globalCompositeOperation = 'source-over';
-		}
-		if (!ready) { ready = true; host.classList.add('is-ready'); }
-	};
+	// ── пози моделі на кроках (модель стоїть електродами вгору): pitch — нахил верхом до глядача, yaw — оберт,
+	// roll — крен, s — масштаб, arc — сила розряду. Порядок: 3/4 з електродами → електроди на глядача → профіль (довжина) → героїчна 3/4
+	const POSES = [
+		{ pitch: 26, yaw: -34, roll: 7, s: 1, arc: 0.55 },
+		{ pitch: 54, yaw: 12, roll: -4, s: 1.08, arc: 1 },
+		{ pitch: 8, yaw: -84, roll: 9, s: 1.12, arc: 1.35 },
+		{ pitch: 20, yaw: 36, roll: -6, s: 1.04, arc: 0.75 }
+	];
+	const pose = i => POSES[i % POSES.length];
+	// центр моделі по X (частка видимої ширини від центру): з протилежного від картки боку; телефон — по центру
+	const X_OFF = 0.2;
+	const poseX = i => DESK ? (SIDE[i] === 'l' ? X_OFF : -X_OFF) : 0;
 
 	// ── прогрес закріплення
 	let start = 0, end = 1;
@@ -136,67 +53,218 @@
 		end = start + Math.max(1, host.offsetHeight - sticky.offsetHeight);
 	};
 	measure();
-	addEventListener('resize', measure);
+	addEventListener('resize', () => { setTop(); measure(); });
 	addEventListener('load', measure, { once: true });
 	const progress = () => clamp((scrollY - start) / (end - start));
 
-	// ── кадр
-	let cur = 0, sp = progress(), last = performance.now(), visible = true, tw = 0;
-	// «подих» у стоянці: модель не завмирає на кадрі-зупинці, а ледь погойдується навколо нього (±SWAY кадрів, період 5 с)
-	const SWAY = 4, SWAY_T = 5;
-	let rest = 0, restPh = 0;
-	// курсор (ПК): модель повертається слідом (±TURN кадрів) і злегка зсувається — паралакс; без курсора повертається на місце
-	const TURN = 9, fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
-	const ptr = { x: 0, y: 0, tx: 0, ty: 0, on: 0, ton: 0 };
-	if (fine) {
-		host.addEventListener('pointermove', e => { const r = host.querySelector('.skh__sticky').getBoundingClientRect(); ptr.tx = clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1); ptr.ty = clamp(((e.clientY - r.top) / r.height) * 2 - 1, -1, 1); ptr.ton = 1; }, { passive: true });
-		host.addEventListener('pointerleave', () => { ptr.tx = 0; ptr.ty = 0; ptr.ton = 0; }, { passive: true });
+	// ── курсор (ПК): модель трохи повертається й зсувається слідом
+	const ptr = { x: 0, y: 0, tx: 0, ty: 0 };
+	if (FINE) {
+		sticky.addEventListener('pointermove', e => {
+			const r = sticky.getBoundingClientRect();
+			ptr.tx = clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1);
+			ptr.ty = clamp(((e.clientY - r.top) / r.height) * 2 - 1, -1, 1);
+		}, { passive: true });
+		sticky.addEventListener('pointerleave', () => { ptr.tx = 0; ptr.ty = 0; }, { passive: true });
 	}
-	// інтро: на старті модель докручується з кадру 0 до першої зупинки (якщо листи встигли)
-	let intro = sp < 0.001 ? 0 : -1, introT = 0;
+
+	// ── сцена (three.js вантажиться модулем; до готовності видно лише фон і картки)
+	let S = null;
+	(async () => {
+		const base = host.dataset.three;
+		const THREE = await import(base + 'three.module.min.js');
+		const { GLTFLoader } = await import(base + 'addons/loaders/GLTFLoader.js');
+		const { RoomEnvironment } = await import(base + 'addons/environments/RoomEnvironment.js');
+		const { MeshoptDecoder } = await import(base + 'addons/libs/meshopt_decoder.module.js');
+
+		const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+		r.setPixelRatio(Math.min(devicePixelRatio || 1, DESK ? 2 : 1.75));
+		r.outputColorSpace = THREE.SRGBColorSpace;
+		r.toneMapping = THREE.ACESFilmicToneMapping;
+		r.toneMappingExposure = 1.05;
+
+		const scene = new THREE.Scene();
+		scene.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
+		const FOV = 34, DIST = 7;
+		const cam = new THREE.PerspectiveCamera(FOV, 1, 0.1, 60);
+		cam.position.set(0, 0, DIST); cam.lookAt(0, 0, 0);
+		scene.add(new THREE.AmbientLight(0xffffff, 0.4));
+		const key = new THREE.DirectionalLight(0xffffff, 2.1); key.position.set(3, 4, 5); scene.add(key);
+		const rim = new THREE.DirectionalLight(0xc5ff24, 1.6); rim.position.set(-4, 2, -3); scene.add(rim);
+		const rim2 = new THREE.DirectionalLight(0x7fb7ff, 1.1); rim2.position.set(4, -2, -2); scene.add(rim2);
+		const arcLight = new THREE.PointLight(0xdcff5a, 0, 3, 1.8); scene.add(arcLight);
+
+		// pivot — поза й позиція; upright ставить модель електродами вгору; holder — масштаб і розворот переду
+		const pivot = new THREE.Group(); pivot.rotation.order = 'YXZ'; scene.add(pivot);
+		const upright = new THREE.Group(); upright.rotation.z = Math.PI / 2; pivot.add(upright);
+
+		// світла пляма під моделлю (лайм бренду), йде за моделлю, але не крутиться
+		const glowTex = (() => {
+			const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d');
+			const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+			g.addColorStop(0, 'rgba(197,255,36,.55)'); g.addColorStop(0.45, 'rgba(197,255,36,.14)'); g.addColorStop(1, 'rgba(197,255,36,0)');
+			x.fillStyle = g; x.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+		})();
+		const floor = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending }));
+		floor.scale.set(2.6, 0.7, 1); scene.add(floor);
+
+		let visH = 1, visW = 1, baseScale = 1;
+		const resize = () => {
+			const w = canvas.clientWidth, h = canvas.clientHeight;
+			if (!w || !h) return;
+			r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+			visH = 2 * DIST * Math.tan(FOV * RAD / 2); visW = visH * cam.aspect;
+			// висота моделі: ПК ~58 % сцени, телефон ~40 % (картка знизу)
+			baseScale = (DESK ? 0.58 : 0.4) * visH / 2.05;
+		};
+		new ResizeObserver(resize).observe(canvas); resize();
+
+		// модель: перед (електроди) — по −X у файлі, довжина 2.05 одиниці; координати електродів звірені в shokers3d.js
+		const G = { electrodes: [[-0.95, -0.005, 0.125], [-0.95, -0.005, -0.135]], lens: [-0.95, -0.075, 0], fit: 2.05, arcAmp: 0.2 };
+		const gltf = await new Promise((res, rej) => { const l = new GLTFLoader(); l.setMeshoptDecoder(MeshoptDecoder); l.load(host.dataset.model, res, undefined, rej); });
+		const root = gltf.scene;
+		root.traverse(o => {
+			if (!o.isMesh) return;
+			o.material.side = THREE.FrontSide; o.material.envMapIntensity = 0.9;
+			if ('roughness' in o.material) o.material.roughness = Math.min(1, o.material.roughness + 0.05);
+			o.frustumCulled = false;
+		});
+		const box = new THREE.Box3().setFromObject(root), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+		root.position.sub(c);
+		const holder = new THREE.Group(); holder.add(root); holder.scale.setScalar(G.fit / Math.max(size.x, 1e-3)); holder.rotation.y = Math.PI;
+		upright.add(holder);
+		const V = a => new THREE.Vector3(a[0] - c.x, a[1] - c.y, a[2] - c.z);
+		const electrodes = G.electrodes.map(V), lensAt = V(G.lens), lensOut = V(G.lens).add(new THREE.Vector3(-1, 0, 0));
+
+		// ── дуга розряду: ламана трубка, нова форма щокадру
+		const coreMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending });
+		const glowMat = new THREE.MeshBasicMaterial({ color: 0xc5ff24, transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending });
+		const core = new THREE.Mesh(new THREE.BufferGeometry(), coreMat), glow = new THREE.Mesh(new THREE.BufferGeometry(), glowMat), branch = new THREE.Mesh(new THREE.BufferGeometry(), glowMat.clone());
+		branch.material.opacity = 0.28;
+		[core, glow, branch].forEach(m => { m.visible = false; m.frustumCulled = false; scene.add(m); });
+		const tA = new THREE.Vector3(), tB = new THREE.Vector3(), tU = new THREE.Vector3(), tW = new THREE.Vector3(), tO = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), RIGHT = new THREE.Vector3(1, 0, 0);
+		const jagged = (a, b, seg, amp, out, bias) => {
+			const pts = [], dir = b.clone().sub(a), len = dir.length(); dir.normalize();
+			tU.crossVectors(dir, Math.abs(dir.y) < 0.9 ? UP : RIGHT).normalize(); tW.crossVectors(dir, tU);
+			for (let i = 0; i <= seg; i++) {
+				const t = i / seg, env = Math.sin(t * Math.PI), p = a.clone().lerp(b, t);
+				p.addScaledVector(tU, (Math.random() - 0.5 + (bias ? bias.x : 0)) * amp * env * len).addScaledVector(tW, (Math.random() - 0.5 + (bias ? bias.y : 0)) * amp * env * len);
+				if (out) p.addScaledVector(out, (0.25 + Math.random() * 0.35) * amp * env * len * 2);
+				pts.push(p);
+			}
+			return pts;
+		};
+		const tube = (mesh, pts, radius) => { const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 2, radius, 5, false); mesh.geometry.dispose(); mesh.geometry = g; };
+		const arc = power => {
+			root.updateMatrixWorld(true);
+			const a = root.localToWorld(tA.copy(electrodes[0])), b = root.localToWorld(tB.copy(electrodes[1]));
+			const out = root.localToWorld(tO.copy(lensOut)).sub(root.localToWorld(tW.copy(lensAt))).normalize().clone();
+			const s = Math.min(pivot.scale.x * holder.scale.x, 1.4), amp = G.arcAmp * (0.7 + power * 0.3);
+			const main = jagged(a, b, 14, amp, out);
+			tube(core, main, 0.0055 * s); tube(glow, main, 0.02 * s * (0.8 + Math.random() * 0.4));
+			const k = 4 + Math.floor(Math.random() * 6);
+			tube(branch, jagged(main[k], main[Math.min(main.length - 1, k + 3 + Math.floor(Math.random() * 3))], 6, amp * 1.6, out, { x: Math.random() - 0.5, y: Math.random() - 0.5 }), 0.012 * s);
+			const mid = a.clone().lerp(b, 0.5);
+			arcLight.position.copy(mid); arcLight.intensity = (0.9 + Math.random() * 1.6) * power;
+			return mid;
+		};
+		const hideArc = () => { core.visible = glow.visible = branch.visible = false; arcLight.intensity = 0; };
+
+		// ── іскри
+		const MAX = DESK ? 160 : 60, sGeo = new THREE.BufferGeometry(), sPos = new Float32Array(MAX * 3), sA = new Float32Array(MAX);
+		sGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3)); sGeo.setAttribute('alpha', new THREE.BufferAttribute(sA, 1));
+		const sparks = new THREE.Points(sGeo, new THREE.ShaderMaterial({
+			transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { col: { value: new THREE.Color(0xd9ff6a) } },
+			vertexShader: 'attribute float alpha;varying float va;void main(){va=alpha;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=(6.+10.*alpha)*(300./-mv.z)*.012;gl_Position=projectionMatrix*mv;}',
+			fragmentShader: 'varying float va;uniform vec3 col;void main(){vec2 p=gl_PointCoord-.5;float d=length(p);if(d>.5)discard;float k=smoothstep(.5,.05,d);gl_FragColor=vec4(mix(col,vec3(1.),k*.8),va*k);}'
+		}));
+		sparks.frustumCulled = false; scene.add(sparks);
+		const parts = Array.from({ length: MAX }, () => ({ life: 0, p: new THREE.Vector3(), v: new THREE.Vector3() }));
+		let pc = 0;
+		const emit = (at, n, speed) => {
+			for (let k = 0; k < n; k++) {
+				const q = parts[pc]; pc = (pc + 1) % MAX;
+				q.p.copy(at); q.v.set(Math.random() - 0.5, Math.random() - 0.3, Math.random() - 0.5).normalize().multiplyScalar(speed * (0.5 + Math.random()));
+				q.life = 0.35 + Math.random() * 0.4;
+			}
+		};
+
+		// ── кадр сцени: i0/k — сегмент між позами й частка переходу (0..1), moving — чи йде перехід
+		let en = 0, burst = 0, burstPow = 1, nextBurst = 1.2, lastCard = -1, t = 0;
+		S = (i0, k, cardIdx, moving, dt) => {
+			t += dt;
+			en = Math.min(1, en + dt / 1.3);
+			const e = 1 - Math.pow(1 - en, 3);
+			const i1 = Math.min(N - 1, i0 + 1), A = pose(i0), B = pose(i1);
+			const arcK = Math.sin(Math.PI * k);
+			ptr.x += (ptr.tx - ptr.x) * damp(7, dt); ptr.y += (ptr.ty - ptr.y) * damp(7, dt);
+
+			// поза + курсор + «дихання» (періоди різні, щоб не було маятника)
+			const yaw = lerp(A.yaw, B.yaw, k) + ptr.x * 4 + Math.sin(t * 2 * Math.PI / 6.2) * 2.2;
+			const pitch = lerp(A.pitch, B.pitch, k) + ptr.y * 3 + Math.cos(t * 2 * Math.PI / 4.6) * 0.9;
+			const roll = lerp(A.roll, B.roll, k) + Math.sin(t * 2 * Math.PI / 5.3) * 0.8;
+			pivot.rotation.set(pitch * RAD, yaw * RAD, roll * RAD);
+			// позиція: дуга — на переході модель відходить углиб і трохи піднімається, а не ріже екран по прямій
+			const x = lerp(poseX(i0), poseX(i1), k) * visW + ptr.x * 0.03;
+			const yBase = DESK ? -0.02 * visH : 0.19 * visH;
+			const y = yBase + arcK * 0.06 * visH * (DESK ? 1 : 0.4) + Math.sin(t * 2 * Math.PI / 3.7) * 0.012 * visH - ptr.y * 0.02 - (1 - e) * 0.08 * visH;
+			const z = -arcK * (DESK ? 1.6 : 0.8);
+			const sc = baseScale * lerp(A.s, B.s, k);
+			pivot.position.set(x, y, z);
+			pivot.scale.setScalar(sc * (0.86 + 0.14 * e));
+			floor.position.set(x, y - 1.15 * sc, z - 0.4);
+			floor.scale.set(2.6 * sc, 0.7 * sc, 1);
+			floor.material.opacity = (0.22 + (burst > 0 ? 0.25 : 0)) * e;
+
+			// розряд: на приході на новий крок — одразу, далі сплесками раз на 2–3 с; на переході приглушений
+			const level = lerp(A.arc, B.arc, k) * (moving ? 0.6 : 1);
+			if (cardIdx !== lastCard) { if (lastCard >= 0) { burst = 0.42; burstPow = level * 1.2; } lastCard = cardIdx; }
+			nextBurst -= dt;
+			if (nextBurst <= 0 && !burst) { burst = 0.28 + 0.12 * level; burstPow = level; nextBurst = 2 + Math.random(); }
+			if (burst > 0 && e > 0.6) {
+				burst = Math.max(0, burst - dt);
+				core.visible = glow.visible = branch.visible = Math.random() > 0.12;
+				const mid = arc(burstPow);
+				if (Math.random() < 0.45) emit(mid, DESK ? 3 : 1, 1.1 * burstPow);
+				if (!burst) hideArc();
+			} else hideArc();
+
+			const pa = sGeo.attributes;
+			for (let i = 0; i < MAX; i++) {
+				const q = parts[i];
+				if (q.life <= 0) { pa.alpha.array[i] = 0; continue; }
+				q.v.y -= 2.6 * dt; q.v.multiplyScalar(Math.exp(-1.8 * dt)); q.p.addScaledVector(q.v, dt); q.life -= dt * 1.6;
+				pa.position.array[i * 3] = q.p.x; pa.position.array[i * 3 + 1] = q.p.y; pa.position.array[i * 3 + 2] = q.p.z;
+				pa.alpha.array[i] = Math.max(q.life, 0);
+			}
+			pa.position.needsUpdate = pa.alpha.needsUpdate = true;
+
+			r.render(scene, cam);
+		};
+		host.classList.add('is-ready');
+		// гачок для headless-перевірки поз: кадр сцени як PNG
+		window.skhDebug = { pivot, POSES, png: () => { r.render(scene, cam); return r.domElement.toDataURL('image/png'); } };
+	})().catch(e => { console.error(e); host.classList.add('is-fail'); });
+
+	// ── кадр сторінки
+	let cur = 0, sp = progress(), last = performance.now(), visible = true, tw = 0;
 	const setCard = k => {
 		if (k === cur) return;
 		cards[cur].classList.remove('is-cur'); dots[cur] && dots[cur].classList.remove('is-cur');
 		cards[k].classList.add('is-cur'); dots[k] && dots[k].classList.add('is-cur');
 		cur = k;
 	};
-	const sideX = side => (side === 'l' ? 0.66 : 0.34) * W;
-
 	const frame = now => {
 		const dt = Math.min(0.05, (now - last) / 1000); last = now;
 		const p = progress();
-		sp += (p - sp) * (1 - Math.exp(-dt * (DESK ? 9 : 7)));
-		if (Math.abs(p - sp) < 0.0004) sp = p;
+		// згладження прогресу не залежить від частоти екрана (60/120/144 Гц)
+		sp += (p - sp) * damp(DESK ? 10 : 6, dt);
+		if (Math.abs(p - sp) < 0.0002) sp = p;
 		const s = sp * (N - 1), i0 = Math.min(N - 2, Math.floor(s)), u = s - i0;
-		let f = STOPS[i0] + (STOPS[i0 + 1] - STOPS[i0]) * u;
 		setCard(Math.round(s));
 		if (hint) hint.classList.toggle('is-off', p > 0.02);
-
-		if (intro >= 0) {
-			if (p > 0.002) intro = -1;
-			else if (sheets.slice(0, first + 1).every(Boolean)) {
-				introT += dt;
-				intro = STOPS[0] * ease(introT / 2.4);
-				f = intro;
-				if (introT >= 2.4) intro = -1;
-			} else if (now > 2500) intro = -1;
-			else f = STOPS[0];
-		}
-
-		const settled = intro < 0 && !tw && Math.abs(p - sp) < 0.0006;
-		rest += ((settled ? 1 : 0) - rest) * (1 - Math.exp(-dt * (settled ? 0.9 : 8)));
-		if (rest < 0.002 && !settled) { rest = 0; restPh = 0; } else restPh += dt;
-		f += rest * SWAY * Math.sin(restPh * 2 * Math.PI / SWAY_T);
-
-		const kp = 1 - Math.exp(-dt * 3.2);
-		ptr.x += (ptr.tx - ptr.x) * kp; ptr.y += (ptr.ty - ptr.y) * kp; ptr.on += (ptr.ton - ptr.on) * kp;
-		f += ptr.x * TURN;
-		// на переході між картками модель трохи «відходить» углиб і повертається, світло під нею розгорається
-		const lift = Math.sin(Math.PI * clamp(u));
-		const k = 1 - 0.07 * lift;
-
-		const objX = (DESK ? sideX(SIDE[i0]) + (sideX(SIDE[i0 + 1]) - sideX(SIDE[i0])) * ease(u) : W / 2) + ptr.x * W * 0.012;
-		draw(clamp(f, 0, COUNT - 1), objX, k, ptr.y * H * 0.012, Math.max(lift, 0.35 * ptr.on, 0.25 * rest));
+		// ПК: скрол уже йде з easing (крок по часу); телефон — скрол лінійний, тож поза пом'якшується тут
+		if (S) S(i0, DESK ? u : ease(u), cur, (u > 0.02 && u < 0.98) || !!tw, dt);
 		if (visible && !document.hidden) requestAnimationFrame(frame);
 	};
 	const run = () => { last = performance.now(); requestAnimationFrame(frame); };
@@ -207,10 +275,11 @@
 	if (!DESK) return;
 
 	// ── ПК: покрокова прокрутка закріпленої зони
+	const STEP = 1.6;
 	const at = i => start + (end - start) * (i / (N - 1));
 	const nearest = () => Math.round(progress() * (N - 1));
 	let idx = 0, busyUntil = 0, stepT = 0, lastT = 0, lastMag = 0, acc = 0, mode = 'eat', below = false;
-	// з місця — плавний розгін і гальмування; якщо попередній перехід ще йде — без повторного розгону (ease-out)
+	// з місця — плавний розгін і гальмування (sine in-out); якщо попередній перехід ще йде — без повторного розгону (ease-out)
 	const easeOut = x => 1 - Math.pow(1 - clamp(x), 3);
 	const tween = (y, dur) => {
 		const fn = tw ? easeOut : ease;
@@ -224,10 +293,9 @@
 		tw = requestAnimationFrame(step);
 	};
 	const go = (i, now) => {
-		const dur = clamp(Math.abs(STOPS[i] - STOPS[idx]) / FPS / 1.3, 1.4, 2.1);
-		// інерцію жесту, що запустив крок, ковтаємо лише першу половину переходу — далі новий жест одразу веде на наступну картку
-		idx = i; acc = 0; stepT = now; busyUntil = now + dur * 500;
-		tween(at(i), dur);
+		// інерцію жесту, що запустив крок, ковтаємо більшу частину переходу — далі новий жест одразу веде на наступну картку
+		idx = i; acc = 0; stepT = now; busyUntil = now + STEP * 700;
+		tween(at(i), STEP);
 	};
 
 	addEventListener('wheel', e => {
@@ -240,7 +308,6 @@
 		// дрібний хвіст інерції після паузи — не новий жест
 		if (startG && mag < 10 && now - stepT < 1800) startG = false;
 		lastT = now; lastMag = mag;
-		measure();
 		const inZone = y >= start - 2 && y <= end + 2;
 		if (startG) {
 			const busy = now < busyUntil, dir = d > 0 ? 1 : -1, LAST = N - 1;
@@ -276,7 +343,7 @@
 			const p = progress();
 			if (p <= 0 || p >= 1) return;
 			const k = nearest();
-			if (Math.abs(scrollY - at(k)) > 4) { idx = k; tween(at(k), 0.5); }
+			if (Math.abs(scrollY - at(k)) > 4) { idx = k; tween(at(k), 0.6); }
 		}, 180);
 	}, { passive: true });
 })();
