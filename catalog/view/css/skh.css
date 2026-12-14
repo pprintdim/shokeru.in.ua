@@ -28,6 +28,8 @@ h1.skh-card__title span{margin-top:6px;font-size:clamp(34px,3.3vw,54px);line-hei
 .skh-card .btn-5.skh-card__btn:hover,.skh-card .btn-5.skh-card__btn:focus-visible{color:#C5FF24;border-color:#C5FF24;box-shadow:none;outline:1px solid #C5FF24;outline-offset:-1px}
 
 /* ── закріплена сцена */
+/* main теми має overflow:hidden — він вбиває sticky; clip обрізає так само, але sticky не ламає */
+.main:has(> .skh.is-on){overflow:clip}
 .skh.is-on{height:calc(var(--h) * (1 + (var(--skh-n,5) - 1) * .75))}
 .skh.is-on .skh__sticky{position:sticky;top:var(--skh-top,0px);height:var(--h);overflow:hidden}
 .skh.is-on .skh__stage{position:absolute;inset:0;aspect-ratio:auto;max-height:none}
