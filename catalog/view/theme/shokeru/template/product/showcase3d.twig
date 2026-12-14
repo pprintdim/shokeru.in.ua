@@ -3,6 +3,9 @@
    усе перетікає за 650 мс. Стилі — css/showcase3d.css (префікс sc3d-). Дані моделі — у data-* кожного .sc3d-item. #}
 <link rel="stylesheet" href="{{ style }}">
 
+{# хедер як на головній, але з новим роликом (оберт моделі) — controller hero() #}
+{{ hero }}
+
 {% if items %}
 <section class="sc3d" data-sc3d style="--sc3d-bg: {{ items[0].bg }}; --sc3d-panel: {{ items[0].panel }}" aria-roledescription="carousel" aria-label="{{ heading_title }}">
   <div class="sc3d__stage">

@@ -86,10 +86,57 @@ class ControllerProductShowcase3d extends Controller {
 		$data['text_cats_count'] = $this->language->get('text_cats_count');
 		$data['text_cats_all'] = $this->language->get('text_cats_all');
 
+		// хедер як на головній (той самий модуль slideshow), але з новим роликом — оберт моделі (тест, головну не чіпає)
+		$data['hero'] = $this->hero();
+
 		$data['footer'] = $this->load->controller('common/footer');
 		$data['header'] = $this->load->controller('common/header');
 
 		$this->response->setOutput($this->load->view('product/showcase3d', $data));
+	}
+
+	// перший увімкнений модуль slideshow з макета головної; ролик і постери підміняються файлами з image/catalog/hero/test/
+	private function hero() {
+		$this->load->model('design/layout');
+		$this->load->model('setting/module');
+
+		$layout_id = (int)$this->model_design_layout->getLayout('common/home');
+		$modules = array();
+
+		foreach (array('content_top', 'content_bottom', 'column_left', 'column_right') as $position) {
+			$modules = array_merge($modules, $this->model_design_layout->getLayoutModules($layout_id, $position));
+		}
+
+		foreach ($modules as $module) {
+			$part = explode('.', $module['code']);
+
+			if ($part[0] !== 'slideshow' || empty($part[1])) {
+				continue;
+			}
+
+			$setting = $this->model_setting_module->getModule($part[1]);
+
+			if (!$setting || empty($setting['status'])) {
+				continue;
+			}
+
+			$html = (string)$this->load->controller('extension/module/slideshow', $setting);
+			$dir = 'image/catalog/hero/test/';
+			$v = function ($f) use ($dir) { return $dir . $f . '?v=' . (int)@filemtime(DIR_IMAGE . 'catalog/hero/test/' . $f); };
+
+			if ($html === '' || !is_file(DIR_IMAGE . 'catalog/hero/test/hero-video-turn.mp4')) {
+				return $html;
+			}
+
+			$html = preg_replace('~(data-src=")[^"]*hero-video-mobile\.mp4"~', '$1' . $v('hero-video-turn-mobile.mp4') . '"', $html);
+			$html = preg_replace('~(data-src=")[^"]*hero-video\.mp4"~', '$1' . $v('hero-video-turn.mp4') . '"', $html);
+			$html = preg_replace('~(poster="|href=")[^"]*/slide-mobile\.webp"~', '$1' . $v('hero-video-turn-mobile.webp') . '"', $html);
+			$html = preg_replace('~(poster="|href=")[^"]*/slide\.webp"~', '$1' . $v('hero-video-turn.webp') . '"', $html);
+
+			return $html;
+		}
+
+		return '';
 	}
 
 	// слайди html_repeater: назва категорії й акцент з «Назва [акцент]», абзаци опису, вирізане фото, посилання й кількість товарів
