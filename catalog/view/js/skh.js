@@ -122,7 +122,7 @@
 		new ResizeObserver(resize).observe(canvas); resize();
 
 		// модель: перед (електроди) — по −X у файлі, довжина 2.05 одиниці; координати електродів звірені в shokers3d.js
-		const G = { electrodes: [[-0.95, -0.005, 0.125], [-0.95, -0.005, -0.135]], lens: [-0.95, -0.075, 0], fit: 2.05, arcAmp: 0.2 };
+		const G = { electrodes: [[-0.95, -0.005, 0.125], [-0.95, -0.005, -0.135]], fit: 2.05, arcAmp: 0.2 };
 		const gltf = await new Promise((res, rej) => { const l = new GLTFLoader(); l.setMeshoptDecoder(MeshoptDecoder); l.load(host.dataset.model, res, undefined, rej); });
 		const root = gltf.scene;
 		root.traverse(o => {
@@ -136,37 +136,47 @@
 		const holder = new THREE.Group(); holder.add(root); holder.scale.setScalar(G.fit / Math.max(size.x, 1e-3)); holder.rotation.y = Math.PI;
 		upright.add(holder);
 		const V = a => new THREE.Vector3(a[0] - c.x, a[1] - c.y, a[2] - c.z);
-		const electrodes = G.electrodes.map(V), lensAt = V(G.lens), lensOut = V(G.lens).add(new THREE.Vector3(-1, 0, 0));
+		const electrodes = G.electrodes.map(V);
 
-		// ── дуга розряду: ламана трубка, нова форма щокадру
+		// ── дуга розряду: набір готових форм (ламані трубки) у координатах моделі — дуга рухається разом із моделлю,
+		// а в кадрі лише перемикається форма. Нічого не створюється під час анімації: ні геометрій, ні векторів (без пауз GC)
 		const coreMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending });
 		const glowMat = new THREE.MeshBasicMaterial({ color: 0xc5ff24, transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending });
-		const core = new THREE.Mesh(new THREE.BufferGeometry(), coreMat), glow = new THREE.Mesh(new THREE.BufferGeometry(), glowMat), branch = new THREE.Mesh(new THREE.BufferGeometry(), glowMat.clone());
-		branch.material.opacity = 0.28;
-		[core, glow, branch].forEach(m => { m.visible = false; m.frustumCulled = false; scene.add(m); });
-		const tA = new THREE.Vector3(), tB = new THREE.Vector3(), tU = new THREE.Vector3(), tW = new THREE.Vector3(), tO = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), RIGHT = new THREE.Vector3(1, 0, 0);
-		const jagged = (a, b, seg, amp, out, bias) => {
+		const branchMat = glowMat.clone(); branchMat.opacity = 0.28;
+		const UP = new THREE.Vector3(0, 1, 0), RIGHT = new THREE.Vector3(1, 0, 0), OUT = new THREE.Vector3(-1, 0, 0);
+		const jagged = (a, b, seg, amp, bias) => {
 			const pts = [], dir = b.clone().sub(a), len = dir.length(); dir.normalize();
-			tU.crossVectors(dir, Math.abs(dir.y) < 0.9 ? UP : RIGHT).normalize(); tW.crossVectors(dir, tU);
+			const u = new THREE.Vector3().crossVectors(dir, Math.abs(dir.y) < 0.9 ? UP : RIGHT).normalize(), w = new THREE.Vector3().crossVectors(dir, u);
 			for (let i = 0; i <= seg; i++) {
 				const t = i / seg, env = Math.sin(t * Math.PI), p = a.clone().lerp(b, t);
-				p.addScaledVector(tU, (Math.random() - 0.5 + (bias ? bias.x : 0)) * amp * env * len).addScaledVector(tW, (Math.random() - 0.5 + (bias ? bias.y : 0)) * amp * env * len);
-				if (out) p.addScaledVector(out, (0.25 + Math.random() * 0.35) * amp * env * len * 2);
+				p.addScaledVector(u, (Math.random() - 0.5 + (bias ? bias.x : 0)) * amp * env * len).addScaledVector(w, (Math.random() - 0.5 + (bias ? bias.y : 0)) * amp * env * len);
+				p.addScaledVector(OUT, (0.25 + Math.random() * 0.35) * amp * env * len * 2);
 				pts.push(p);
 			}
 			return pts;
 		};
-		const tube = (mesh, pts, radius) => { const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 2, radius, 5, false); mesh.geometry.dispose(); mesh.geometry = g; };
-		const arc = power => {
-			root.updateMatrixWorld(true);
-			const a = root.localToWorld(tA.copy(electrodes[0])), b = root.localToWorld(tB.copy(electrodes[1]));
-			const out = root.localToWorld(tO.copy(lensOut)).sub(root.localToWorld(tW.copy(lensAt))).normalize().clone();
-			const s = Math.min(pivot.scale.x * holder.scale.x, 1.4), amp = G.arcAmp * (0.7 + power * 0.3);
-			const main = jagged(a, b, 14, amp, out);
-			tube(core, main, 0.0055 * s); tube(glow, main, 0.02 * s * (0.8 + Math.random() * 0.4));
+		const tubeGeo = (pts, radius) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 2, radius, 5, false);
+		const hs = holder.scale.x, amp = G.arcAmp;
+		const FORMS = Array.from({ length: 12 }, () => {
+			const main = jagged(electrodes[0], electrodes[1], 14, amp * (0.85 + Math.random() * 0.4));
 			const k = 4 + Math.floor(Math.random() * 6);
-			tube(branch, jagged(main[k], main[Math.min(main.length - 1, k + 3 + Math.floor(Math.random() * 3))], 6, amp * 1.6, out, { x: Math.random() - 0.5, y: Math.random() - 0.5 }), 0.012 * s);
-			const mid = a.clone().lerp(b, 0.5);
+			return {
+				core: tubeGeo(main, 0.0055 / hs),
+				glow: tubeGeo(main, 0.02 * (0.8 + Math.random() * 0.4) / hs),
+				branch: tubeGeo(jagged(main[k], main[Math.min(main.length - 1, k + 3 + Math.floor(Math.random() * 3))], 6, amp * 1.6, { x: Math.random() - 0.5, y: Math.random() - 0.5 }), 0.012 / hs)
+			};
+		});
+		const core = new THREE.Mesh(FORMS[0].core, coreMat), glow = new THREE.Mesh(FORMS[0].glow, glowMat), branch = new THREE.Mesh(FORMS[0].branch, branchMat);
+		[core, glow, branch].forEach(m => { m.visible = false; m.frustumCulled = false; root.add(m); });
+		const midLocal = electrodes[0].clone().lerp(electrodes[1], 0.5), mid = new THREE.Vector3();
+		let form = 0;
+		const arc = power => {
+			form = (form + 1 + Math.floor(Math.random() * (FORMS.length - 1))) % FORMS.length;
+			const F = FORMS[form];
+			core.geometry = F.core; glow.geometry = F.glow; branch.geometry = F.branch;
+			glow.scale.setScalar(0.9 + power * 0.15);
+			root.updateMatrixWorld(true);
+			root.localToWorld(mid.copy(midLocal));
 			arcLight.position.copy(mid); arcLight.intensity = (0.9 + Math.random() * 1.6) * power;
 			return mid;
 		};
@@ -244,8 +254,8 @@
 			r.render(scene, cam);
 		};
 		// прогрів: шейдери дуги, іскор і світла компілюються зараз, а не на першому розряді (інакше — провал кадру ~50 мс)
-		pivot.scale.setScalar(baseScale); core.visible = glow.visible = branch.visible = true; arc(1); emit(new THREE.Vector3(), 1, 0);
-		r.compile(scene, cam); r.render(scene, cam); hideArc();
+		pivot.scale.setScalar(baseScale); core.visible = glow.visible = branch.visible = true; emit(new THREE.Vector3(), 1, 0);
+		FORMS.forEach(() => { arc(1); r.render(scene, cam); }); r.compile(scene, cam); hideArc();
 		host.classList.add('is-ready');
 		// гачок для headless-перевірки поз: кадр сцени як PNG
 		window.skhDebug = { pivot, POSES, png: () => { r.render(scene, cam); return r.domElement.toDataURL('image/png'); } };
