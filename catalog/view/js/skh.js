@@ -32,13 +32,15 @@
 	const setTop = () => host.style.setProperty('--skh-top', (header ? header.offsetHeight : 0) + 'px');
 	setTop();
 
-	// ── пози моделі на кроках (модель стоїть електродами вгору): pitch — нахил верхом до глядача, yaw — оберт,
-	// roll — крен, s — масштаб, arc — сила розряду. Порядок: 3/4 з електродами → електроди на глядача → профіль (довжина) → героїчна 3/4
+	// ── пози моделі на кроках (модель стоїть електродами вгору; спершу оберт yaw навколо своєї осі, потім нахил pitch
+	// верхом до глядача, потім крен roll у площині екрана — верх хилиться до картки). s — масштаб (поза 2 у ракурсі
+	// «коротшає», тому більша), arc — сила розряду. Звірено рендерами: 3/4 з червоною кнопкою → голова з електродами
+	// на глядача → діагональний профіль (довжина) → 3/4 з іншого боку
 	const POSES = [
-		{ pitch: 26, yaw: -34, roll: 7, s: 1, arc: 0.55 },
-		{ pitch: 54, yaw: 12, roll: -4, s: 1.08, arc: 1 },
-		{ pitch: 8, yaw: -84, roll: 9, s: 1.12, arc: 1.35 },
-		{ pitch: 20, yaw: 36, roll: -6, s: 1.04, arc: 0.75 }
+		{ pitch: 20, yaw: 55, roll: -10, s: 1, arc: 0.55 },
+		{ pitch: 60, yaw: 25, roll: 8, s: 1.24, arc: 1 },
+		{ pitch: 8, yaw: 95, roll: -16, s: 1.06, arc: 1.35 },
+		{ pitch: 22, yaw: 150, roll: 10, s: 1.02, arc: 0.75 }
 	];
 	const pose = i => POSES[i % POSES.length];
 	// центр моделі по X (частка видимої ширини від центру): з протилежного від картки боку; телефон — по центру
@@ -81,7 +83,7 @@
 		r.setPixelRatio(Math.min(devicePixelRatio || 1, DESK ? 2 : 1.75));
 		r.outputColorSpace = THREE.SRGBColorSpace;
 		r.toneMapping = THREE.ACESFilmicToneMapping;
-		r.toneMappingExposure = 1.05;
+		r.toneMappingExposure = 1.15;
 
 		const scene = new THREE.Scene();
 		scene.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
@@ -89,13 +91,13 @@
 		const cam = new THREE.PerspectiveCamera(FOV, 1, 0.1, 60);
 		cam.position.set(0, 0, DIST); cam.lookAt(0, 0, 0);
 		scene.add(new THREE.AmbientLight(0xffffff, 0.4));
-		const key = new THREE.DirectionalLight(0xffffff, 2.1); key.position.set(3, 4, 5); scene.add(key);
-		const rim = new THREE.DirectionalLight(0xc5ff24, 1.6); rim.position.set(-4, 2, -3); scene.add(rim);
+		const key = new THREE.DirectionalLight(0xffffff, 2.4); key.position.set(3, 4, 5); scene.add(key);
+		const rim = new THREE.DirectionalLight(0xc5ff24, 1.2); rim.position.set(-4, 2, -3); scene.add(rim);
 		const rim2 = new THREE.DirectionalLight(0x7fb7ff, 1.1); rim2.position.set(4, -2, -2); scene.add(rim2);
 		const arcLight = new THREE.PointLight(0xdcff5a, 0, 3, 1.8); scene.add(arcLight);
 
 		// pivot — поза й позиція; upright ставить модель електродами вгору; holder — масштаб і розворот переду
-		const pivot = new THREE.Group(); pivot.rotation.order = 'YXZ'; scene.add(pivot);
+		const pivot = new THREE.Group(); pivot.rotation.order = 'ZXY'; scene.add(pivot);
 		const upright = new THREE.Group(); upright.rotation.z = Math.PI / 2; pivot.add(upright);
 
 		// світла пляма під моделлю (лайм бренду), йде за моделлю, але не крутиться
@@ -114,8 +116,8 @@
 			if (!w || !h) return;
 			r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
 			visH = 2 * DIST * Math.tan(FOV * RAD / 2); visW = visH * cam.aspect;
-			// висота моделі: ПК ~58 % сцени, телефон ~40 % (картка знизу)
-			baseScale = (DESK ? 0.58 : 0.4) * visH / 2.05;
+			// висота моделі: ПК ~62 % сцени, телефон ~42 % (картка знизу)
+			baseScale = (DESK ? 0.62 : 0.42) * visH / 2.05;
 		};
 		new ResizeObserver(resize).observe(canvas); resize();
 
