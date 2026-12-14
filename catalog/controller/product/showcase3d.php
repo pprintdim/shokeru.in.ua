@@ -152,7 +152,8 @@ class ControllerProductShowcase3d extends Controller {
 		return array(
 			'label'    => $l->get('skh_label'),
 			'hint'     => $l->get('skh_hint'),
-			'three'    => $three,
+			// абсолютна адреса: модулі вантажаться import() і мають резолвитись однаково на /ru/ і /en/
+			'three'    => (!empty($this->request->server['HTTPS']) ? $this->config->get('config_ssl') : $this->config->get('config_url')) . $three,
 			'model'    => $model . '?v=' . (int)@filemtime(DIR_ROOT . $model),
 			'poster'   => $v('poster.webp'),
 			'mposter'  => $v('poster-m.webp'),
