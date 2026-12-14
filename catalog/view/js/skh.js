@@ -243,6 +243,9 @@
 
 			r.render(scene, cam);
 		};
+		// прогрів: шейдери дуги, іскор і світла компілюються зараз, а не на першому розряді (інакше — провал кадру ~50 мс)
+		pivot.scale.setScalar(baseScale); core.visible = glow.visible = branch.visible = true; arc(1); emit(new THREE.Vector3(), 1, 0);
+		r.compile(scene, cam); r.render(scene, cam); hideArc();
 		host.classList.add('is-ready');
 		// гачок для headless-перевірки поз: кадр сцени як PNG
 		window.skhDebug = { pivot, POSES, png: () => { r.render(scene, cam); return r.domElement.toDataURL('image/png'); } };
