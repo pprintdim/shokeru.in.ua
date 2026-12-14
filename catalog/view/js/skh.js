@@ -80,7 +80,8 @@
 		const { MeshoptDecoder } = await import(base + 'addons/libs/meshopt_decoder.module.js');
 
 		const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-		r.setPixelRatio(Math.min(devicePixelRatio || 1, DESK ? 2 : 1.75));
+		// щільність ≤ 1.5: канва на весь екран, на ретіні з 2× відеокарта не встигає рівно 60 fps, а на око різниці нема
+		r.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
 		r.outputColorSpace = THREE.SRGBColorSpace;
 		r.toneMapping = THREE.ACESFilmicToneMapping;
 		r.toneMappingExposure = 1.15;
