@@ -86,8 +86,8 @@ class ControllerProductShowcase3d extends Controller {
 		$data['text_cats_count'] = $this->language->get('text_cats_count');
 		$data['text_cats_all'] = $this->language->get('text_cats_all');
 
-		// хедер як на головній (той самий модуль slideshow), але з новим роликом — оберт моделі (тест, головну не чіпає)
-		$data['hero'] = $this->hero();
+		// скрол-хедер з обертом моделі (тест, головну не чіпає) — замість слайдшоу з роликом
+		$data['skh'] = $this->skh();
 
 		$data['footer'] = $this->load->controller('common/footer');
 		$data['header'] = $this->load->controller('common/header');
@@ -95,52 +95,71 @@ class ControllerProductShowcase3d extends Controller {
 		$this->response->setOutput($this->load->view('product/showcase3d', $data));
 	}
 
-	// перший увімкнений модуль slideshow з макета головної; ролик і постери підміняються файлами з image/catalog/hero/test/
-	private function hero() {
-		$this->load->model('design/layout');
-		$this->load->model('setting/module');
+	// скрол-хедер: оберт ОСА 928 Power кадрами на canvas (листи 4×4 по 16 кадрів, 15 fps) — media/hero3d/{d,m}/sNN.webp;
+	// 5 карток по кроках скролу (тексти — skh_* у мовному файлі), ціна й телефон — живі з магазину
+	private function skh() {
+		$dir = 'catalog/view/theme/shokeru/media/hero3d/';
 
-		$layout_id = (int)$this->model_design_layout->getLayout('common/home');
-		$modules = array();
-
-		foreach (array('content_top', 'content_bottom', 'column_left', 'column_right') as $position) {
-			$modules = array_merge($modules, $this->model_design_layout->getLayoutModules($layout_id, $position));
+		if (!is_file(DIR_ROOT . $dir . 'd/s01.webp')) {
+			return array();
 		}
 
-		foreach ($modules as $module) {
-			$part = explode('.', $module['code']);
+		$v = function ($f) use ($dir) { return $dir . $f . '?v=' . (int)@filemtime(DIR_ROOT . $dir . $f); };
+		$product_id = 69;
+		$product = $this->model_catalog_product->getProduct($product_id);
+		$price = $product ? $this->currency->format($this->tax->calculate($product['special'] ? $product['special'] : $product['price'], $product['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']) : '';
+		$href = $this->url->link('product/product', 'product_id=' . $product_id);
+		$phone = (string)$this->config->get('config_telephone');
+		$l = $this->language;
 
-			if ($part[0] !== 'slideshow' || empty($part[1])) {
-				continue;
+		// кадр-зупинка кожної картки (номер кадру в послідовності 0..193) і бік картки на ПК
+		$stops = array(36, 70, 104, 150, 174);
+		$pos = array('r', 'l', 'r', 'l', 'r');
+		$cards = array();
+
+		for ($i = 1; $i <= 5; $i++) {
+			$buttons = array();
+
+			if ($i == 1) {
+				$buttons[] = array('class' => 'btn', 'text' => $l->get('skh_btn_more'), 'href' => $href);
+				$buttons[] = array('class' => 'btn-5', 'text' => $l->get('skh_btn_catalog'), 'href' => $this->url->link('product/shop'));
+			} elseif ($i == 4) {
+				$buttons[] = array('class' => 'btn-5', 'text' => $l->get('skh_btn_specs'), 'href' => $href);
+			} elseif ($i == 5) {
+				if ($product) {
+					$buttons[] = array('class' => 'btn', 'text' => $l->get('skh_btn_quick'), 'quick' => $product_id, 'name' => $product['name'], 'price' => $price, 'min' => max(1, (int)$product['minimum']));
+				}
+
+				if ($phone !== '') {
+					$buttons[] = array('class' => 'btn-5', 'text' => $l->get('skh_btn_call'), 'href' => 'tel:' . preg_replace('~[^0-9+]~', '', $phone));
+				}
 			}
 
-			$setting = $this->model_setting_module->getModule($part[1]);
-
-			if (!$setting || empty($setting['status'])) {
-				continue;
-			}
-
-			$html = (string)$this->load->controller('extension/module/slideshow', $setting);
-
-			// слайдер героя ініціалізує script.js лише коли є Swiper (на головній його підключають інші модулі)
-			$this->document->addStyle('https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css');
-			$this->document->addScript('https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js');
-			$dir = 'image/catalog/hero/test/';
-			$v = function ($f) use ($dir) { return $dir . $f . '?v=' . (int)@filemtime(DIR_IMAGE . 'catalog/hero/test/' . $f); };
-
-			if ($html === '' || !is_file(DIR_IMAGE . 'catalog/hero/test/hero-video-turn.mp4')) {
-				return $html;
-			}
-
-			$html = preg_replace('~(data-src=")[^"]*hero-video-mobile\.mp4"~', '$1' . $v('hero-video-turn-mobile.mp4') . '"', $html);
-			$html = preg_replace('~(data-src=")[^"]*hero-video\.mp4"~', '$1' . $v('hero-video-turn.mp4') . '"', $html);
-			$html = preg_replace('~(poster="|href=")[^"]*/slide-mobile\.webp"~', '$1' . $v('hero-video-turn-mobile.webp') . '"', $html);
-			$html = preg_replace('~(poster="|href=")[^"]*/slide\.webp"~', '$1' . $v('hero-video-turn.webp') . '"', $html);
-
-			return $html;
+			$cards[] = array(
+				'n'       => sprintf('%02d', $i),
+				'pos'     => $pos[$i - 1],
+				'stop'    => $stops[$i - 1],
+				'eyebrow' => sprintf($l->get('skh_' . $i . '_eyebrow'), $price),
+				'title'   => $l->get('skh_' . $i . '_title'),
+				'accent'  => $i == 1 ? $l->get('skh_1_accent') : '',
+				'text'    => sprintf($l->get('skh_' . $i . '_text'), $price),
+				'buttons' => $buttons
+			);
 		}
 
-		return '';
+		return array(
+			'label'    => $l->get('skh_label'),
+			'hint'     => $l->get('skh_hint'),
+			'count'    => 194,
+			'frames'   => $dir . 'd/',
+			'mframes'  => $dir . 'm/',
+			'ver'      => (int)@filemtime(DIR_ROOT . $dir . 'd/s01.webp'),
+			'poster'   => $v('poster.webp'),
+			'mposter'  => $v('poster-m.webp'),
+			'script'   => 'catalog/view/js/skh.js?v=' . (int)@filemtime(DIR_ROOT . 'catalog/view/js/skh.js'),
+			'style'    => 'catalog/view/css/skh.css?v=' . (int)@filemtime(DIR_ROOT . 'catalog/view/css/skh.css'),
+			'cards'    => $cards
+		);
 	}
 
 	// слайди html_repeater: назва категорії й акцент з «Назва [акцент]», абзаци опису, вирізане фото, посилання й кількість товарів

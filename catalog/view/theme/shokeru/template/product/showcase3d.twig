@@ -3,8 +3,54 @@
    усе перетікає за 650 мс. Стилі — css/showcase3d.css (префікс sc3d-). Дані моделі — у data-* кожного .sc3d-item. #}
 <link rel="stylesheet" href="{{ style }}">
 
-{# хедер як на головній, але з новим роликом (оберт моделі) — controller hero() #}
-{{ hero }}
+{% if skh %}
+{# Скрол-хедер (тест): оберт ОСА 928 Power кадрами на canvas, секція закріплена; 5 карток по черзі праворуч/ліворуч,
+   модель відпливає від картки. Один жест колеса/тачпада = один крок (js/skh.js), телефон — кадри й картки за скролом.
+   Без JS і при reduced-motion — постер і картки списком. Стилі — css/skh.css (префікс skh-). #}
+<link rel="stylesheet" href="{{ skh.style }}">
+<link rel="preload" href="{{ skh.poster }}" as="image" fetchpriority="high" media="(min-width: 901px)">
+<link rel="preload" href="{{ skh.mposter }}" as="image" fetchpriority="high" media="(max-width: 900px)">
+<section class="skh" data-skh data-count="{{ skh.count }}" data-frames="{{ skh.frames }}" data-mframes="{{ skh.mframes }}" data-ver="{{ skh.ver }}" aria-label="{{ skh.label }}">
+  <div class="skh__sticky">
+    <div class="skh__stage" aria-hidden="true">
+      <picture>
+        <source media="(max-width: 900px)" srcset="{{ skh.mposter }}">
+        <img class="skh__poster" src="{{ skh.poster }}" alt="" width="1280" height="720" fetchpriority="high" decoding="async">
+      </picture>
+      <canvas class="skh__c"></canvas>
+    </div>
+    <div class="skh__cards">
+      {% for c in skh.cards %}
+      <article class="skh-card{{ loop.first ? ' is-cur' }}" data-pos="{{ c.pos }}" data-stop="{{ c.stop }}">
+        <p class="skh-card__tag"><span class="skh-card__n">{{ c.n }}</span>{{ c.eyebrow }}</p>
+        {% if loop.first %}
+        <h1 class="skh-card__title">{{ c.title }}<span>{{ c.accent }}</span></h1>
+        {% else %}
+        <h2 class="skh-card__title">{{ c.title }}</h2>
+        {% endif %}
+        <p class="skh-card__text">{{ c.text }}</p>
+        {% if c.buttons %}
+        <div class="skh-card__cta">
+          {% for b in c.buttons %}
+          {% if b.quick %}
+          <button type="button" class="{{ b.class }} skh-card__btn" data-quick-order="{{ b.quick }}" data-quick-name="{{ b.name|e('html_attr') }}" data-quick-price="{{ b.price|e('html_attr') }}" data-quick-quantity="{{ b.min }}">{{ b.text }}</button>
+          {% else %}
+          <a class="{{ b.class }} skh-card__btn" href="{{ b.href }}">{{ b.text }}</a>
+          {% endif %}
+          {% endfor %}
+        </div>
+        {% endif %}
+      </article>
+      {% endfor %}
+    </div>
+    <ol class="skh__dots" aria-hidden="true">
+      {% for c in skh.cards %}<li class="{{ loop.first ? 'is-cur' }}">{{ c.n }}</li>{% endfor %}
+    </ol>
+    <p class="skh__hint" aria-hidden="true">{{ skh.hint }}<span></span></p>
+  </div>
+</section>
+<script src="{{ skh.script }}" defer></script>
+{% endif %}
 
 {% if items %}
 <section class="sc3d" data-sc3d style="--sc3d-bg: {{ items[0].bg }}; --sc3d-panel: {{ items[0].panel }}" aria-roledescription="carousel" aria-label="{{ heading_title }}">
