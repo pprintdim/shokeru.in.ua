@@ -203,52 +203,6 @@
 			}
 		};
 
-		// ── звук (лише після дії користувача): клац кнопки й тріск розряду, поки кнопку натиснуто. Вимкнений звук
-		// на головній (кнопка в 3D-блоці, sessionStorage s3dSound=0) діє і тут
-		const snd = (() => {
-			let ac = null, nb = null, live = null;
-			const muted = () => { try { return sessionStorage.getItem('s3dSound') === '0'; } catch (er) { return false; } };
-			const ctx = () => { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); return ac; };
-			const noise = () => {
-				if (nb) return nb;
-				const sr = ac.sampleRate, n = Math.floor(sr * 1.6); nb = ac.createBuffer(1, n, sr);
-				const d = nb.getChannelData(0); let env = 0;
-				for (let i = 0; i < n; i++) { if (Math.random() < 0.004) env = 0.5 + Math.random() * 0.5; env *= 0.9975; d[i] = (Math.random() * 2 - 1) * (0.2 + env * 0.8); }
-				return nb;
-			};
-			return {
-				tick(v) {
-					if (muted()) return;
-					try {
-						const a = ctx(), tt = a.currentTime, o = a.createOscillator(), g = a.createGain();
-						o.type = 'square'; o.frequency.setValueAtTime(v > 0.8 ? 2400 : 1700, tt); o.frequency.exponentialRampToValueAtTime(600, tt + 0.03);
-						g.gain.setValueAtTime(0.09 * v, tt); g.gain.exponentialRampToValueAtTime(0.0001, tt + 0.04);
-						o.connect(g).connect(a.destination); o.start(tt); o.stop(tt + 0.05);
-					} catch (er) { /* без звуку */ }
-				},
-				start() {
-					if (live || muted()) return;
-					try {
-						const a = ctx(), tt = a.currentTime;
-						const src = a.createBufferSource(); src.buffer = noise(); src.loop = true;
-						const hp = a.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1400;
-						const g = a.createGain(); g.gain.setValueAtTime(0.0001, tt); g.gain.exponentialRampToValueAtTime(0.3, tt + 0.03);
-						src.connect(hp).connect(g).connect(a.destination);
-						const o = a.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 96;
-						const og = a.createGain(); og.gain.setValueAtTime(0.0001, tt); og.gain.exponentialRampToValueAtTime(0.045, tt + 0.04);
-						o.connect(og).connect(a.destination); src.start(tt); o.start(tt);
-						live = { src, o, g, og };
-					} catch (er) { live = null; }
-				},
-				stop() {
-					if (!live) return;
-					const tt = ac.currentTime, L = live; live = null;
-					[L.g, L.og].forEach(n => { n.gain.cancelScheduledValues(tt); n.gain.setValueAtTime(n.gain.value, tt); n.gain.setTargetAtTime(0.0001, tt, 0.03); });
-					L.src.stop(tt + 0.25); L.o.stop(tt + 0.25);
-				}
-			};
-		})();
-
 		// ── інтерактив: драг крутить модель (відпустив — інерція, потім повертається в позу кроку), червона кнопка —
 		// справжній вмикач: натиснув і тримаєш — розряд, поки тримаєш; коротке натискання фіксує розряд на кілька секунд
 		// (повторне — вимикає). Кнопка — трикутники моделі з червоним кольором текстури, винесені в окрему сітку
@@ -256,7 +210,7 @@
 		const BT = { mesh: null, owner: null, c: new THREE.Vector3(), n: new THREE.Vector3(), r: 0, depth: 0, bp: 1, bv: 0, em: 0 };
 		const btnW = new THREE.Vector3(), btnNW = new THREE.Vector3(), toCam = new THREE.Vector3();
 		let on = false, latch = 0, holding = false, wasLatched = false, downT = 0, kick = 0, hover = null, facing = false, btnRW = 0, everPressed = false;
-		const setOn = v => { if (v === on) return; on = v; v ? snd.start() : snd.stop(); };
+		const setOn = v => { on = v; };
 
 		// невидима коробка-«тіло» для влучання курсором (рейкаст по 12 трикутниках, а не по всій моделі)
 		const proxy = new THREE.Mesh(new THREE.BoxGeometry(size.x * 0.96, size.y * 0.9, size.z * 0.9), new THREE.MeshBasicMaterial());
@@ -375,7 +329,7 @@
 			if (what === 'btn') {
 				wasLatched = latch > 0; holding = true; downT = performance.now(); kick = 1; everPressed = true;
 				if (!wasLatched) setOn(true);
-				snd.tick(1);
+				
 			}
 		});
 		const up = (e, cancel) => {
@@ -387,7 +341,7 @@
 				if (wasLatched) { latch = 0; setOn(false); }
 				else if (held < 320 && !cancel) latch = 3.2;
 				else setOn(false);
-				snd.tick(0.7);
+				
 			} else if (!drag.moved && !cancel && drag.what === 'body') {
 				// клік по корпусу — короткий розряд і поштовх
 				burst = Math.max(burst, 0.32); burstPow = 1.15; kick = 0.6; U.vy += (Math.random() > 0.5 ? 1 : -1) * 140; U.idle = 0;
@@ -421,7 +375,7 @@
 				}
 			}
 			// вмикач: зафіксований розряд гасне сам
-			if (latch > 0 && !holding) { latch -= dt; if (latch <= 0) { latch = 0; setOn(false); snd.tick(0.5); } }
+			if (latch > 0 && !holding) { latch -= dt; if (latch <= 0) { latch = 0; setOn(false); } }
 			kick = Math.max(0, kick - dt * 6);
 			const sh = on ? 1 : 0;
 
