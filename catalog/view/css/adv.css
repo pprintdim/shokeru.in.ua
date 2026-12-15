@@ -30,8 +30,8 @@
 /* ліва панель (ПК): липка; великий номер, назва й опис поточного пункту змінюються за зарядом */
 .adv__aside {
     position: sticky;
-    top: max(96px, calc(50vh - 260px));
-    min-height: 380px;
+    top: max(96px, calc(50vh - 180px));
+    min-height: 300px;
 }
 .adv__big {
     position: relative;
@@ -54,7 +54,7 @@
 }
 .adv__big-n.is-cur, .adv__card.is-cur { opacity: 1; translate: 0 0; }
 .adv__big-n.is-up, .adv__card.is-up { translate: 0 -24px; }
-.adv__cards { display: grid; margin-top: 24px; }
+.adv__cards { display: grid; }
 .adv__card {
     grid-area: 1 / 1;
     opacity: 0;
@@ -67,16 +67,16 @@
 .adv__ico {
     display: grid;
     place-items: center;
-    width: 64px;
-    height: 64px;
-    margin-bottom: 20px;
+    width: 96px;
+    height: 96px;
+    margin-bottom: 28px;
     box-sizing: border-box;
     border: 1px solid rgba(197, 255, 36, .45);
     border-radius: 50%;
     background: radial-gradient(closest-side, rgba(197, 255, 36, .16), rgba(197, 255, 36, 0));
     color: var(--adv-lime);
 }
-.adv__ico svg { width: 30px; height: 30px; filter: drop-shadow(0 0 6px rgba(197, 255, 36, .45)); }
+.adv__ico svg { width: 44px; height: 44px; filter: drop-shadow(0 0 6px rgba(197, 255, 36, .45)); }
 .adv__card.is-cur .adv__ico svg { animation: adv-ico .9s var(--adv-ease) both; }
 @keyframes adv-ico {
     from { opacity: 0; scale: .6; rotate: -12deg; }

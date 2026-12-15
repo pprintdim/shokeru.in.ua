@@ -68,7 +68,7 @@
 		var bk = Math.max(0, k), bp = Math.max(0, prev);
 
 		if (bk !== bp) {
-			[bigs, cards].forEach(function (list) {
+			[cards].forEach(function (list) {
 				if (!list[bk] || !list[bp]) return;
 				list[bp].classList.remove('is-cur');
 				list[bp].classList.toggle('is-up', bk > bp);
