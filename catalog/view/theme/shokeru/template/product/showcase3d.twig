@@ -52,37 +52,5 @@
 
 {{ sc3d_html }}
 
-      </div>
-      {% endfor %}
-    </div>
-
-    <div class="sc3d__info">
-      <p class="sc3d__name" data-sc3d-name aria-live="polite">{{ items[0].name }}</p>
-      <p class="sc3d__price" data-sc3d-price>{{ items[0].price }}</p>
-      <p class="sc3d__lead" data-sc3d-lead>{{ items[0].lead }}</p>
-      <div class="sc3d__nav">
-        <button type="button" class="sc3d__btn" data-sc3d-prev aria-label="{{ text_prev }}">
-          <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
-        </button>
-        <button type="button" class="sc3d__btn" data-sc3d-next aria-label="{{ text_next }}">
-          <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-        </button>
-      </div>
-    </div>
-
-    <div class="sc3d__actions">
-    <button type="button" class="sc3d__cart" data-sc3d-cart data-id="{{ items[0].id }}" data-min="{{ items[0].min }}">
-      <span>{{ button_cart }}</span>
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-    </button>
-    <a class="btn sc3d__more" href="{{ items[0].href }}" data-sc3d-more>
-      <span>{{ text_more }}</span>
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-    </a>
-    </div>
-  </div>
-</section>
-{% endif %}
-
 {{ cats_html }}
 {{ footer }}
