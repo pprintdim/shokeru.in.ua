@@ -13,11 +13,14 @@
     --scc-ease: cubic-bezier(.4, 0, .2, 1);
     position: relative;
     overflow: hidden;
-    background: #1B1D1D;
+    background: #202222; /* фон один на всю головну — стики секцій без переходів */
     color: #fff;
     font-family: 'Montserrat', sans-serif;
-    border-top: 1px solid rgba(255, 255, 255, .06);
 }
+/* м'які краї: світіння сходить у фон до верхньої й нижньої межі секції */
+.scc::before, .scc::after { content: ""; position: absolute; left: 0; right: 0; z-index: 0; height: 18%; pointer-events: none; }
+.scc::before { top: 0; background: linear-gradient(#202222, rgba(32, 34, 34, 0)); }
+.scc::after { bottom: 0; background: linear-gradient(rgba(32, 34, 34, 0), #202222); }
 .scc__stage { position: relative; height: min(100svh, 860px); min-height: 680px; }
 .scc__glow {
     position: absolute;
