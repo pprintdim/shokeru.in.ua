@@ -78,6 +78,37 @@
 }
 .adv__ico svg { width: 44px; height: 44px; filter: drop-shadow(0 0 6px rgba(197, 255, 36, .45)); }
 .adv__card.is-cur .adv__ico svg { animation: adv-ico .9s var(--adv-ease) both; }
+/* іконки живі й зациклені: контур домальовується, тримається й стирається; годинник і обмін ще й крутяться */
+.adv__ico svg > *, .adv__num-ico > * {
+    stroke-dasharray: 1 1;
+    animation: adv-draw 3.6s var(--adv-ease) infinite;
+}
+.adv__ico svg > :nth-child(2), .adv__num-ico > :nth-child(2) { animation-delay: .18s; }
+.adv__ico svg > :nth-child(3), .adv__num-ico > :nth-child(3) { animation-delay: .32s; }
+.adv__ico svg > :nth-child(4), .adv__num-ico > :nth-child(4) { animation-delay: .44s; }
+.adv__ico svg > :nth-child(5), .adv__num-ico > :nth-child(5) { animation-delay: .54s; }
+@keyframes adv-draw {
+    0% { stroke-dashoffset: 1; }
+    38%, 78% { stroke-dashoffset: 0; }
+    100% { stroke-dashoffset: -1; }
+}
+.adv__ico { animation: adv-glow 3.6s ease-in-out infinite; }
+@keyframes adv-glow {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(197, 255, 36, 0); }
+    50% { box-shadow: 0 0 26px 2px rgba(197, 255, 36, .22); }
+}
+.adv__ico--clock svg > polyline, .adv__num-ico.adv__ico--clock > polyline {
+    stroke-dasharray: none;
+    transform-box: view-box;
+    transform-origin: 12px 12px;
+    animation: adv-spin 3.6s linear infinite;
+}
+.adv__ico--repeat svg, .adv__num-ico.adv__ico--repeat { animation: adv-spin 6s linear infinite; }
+.adv__card.is-cur .adv__ico--repeat svg { animation: adv-spin 6s linear infinite; }
+.adv__ico--truck svg > *, .adv__num-ico.adv__ico--truck > * { animation-name: adv-draw, adv-drive; animation-duration: 3.6s, 1.2s; animation-timing-function: var(--adv-ease), ease-in-out; animation-iteration-count: infinite, infinite; }
+@keyframes adv-drive { 0%, 100% { translate: 0 0; } 50% { translate: 1.5px 0; } }
+@keyframes adv-spin { to { rotate: 360deg; } }
+
 @keyframes adv-ico {
     from { opacity: 0; scale: .6; rotate: -12deg; }
     to { opacity: 1; scale: 1; rotate: 0deg; }
@@ -280,7 +311,8 @@
 }
 @media (prefers-reduced-motion: reduce) {
     .adv__big-n, .adv__card, .adv__item, .adv__item-title, .adv__node, .adv__node::before { transition: none; }
-    .adv__bolt, .adv__card.is-cur .adv__ico svg { animation: none; }
+    .adv__bolt, .adv__card.is-cur .adv__ico svg, .adv__ico, .adv__ico svg, .adv__ico svg > *, .adv__num-ico, .adv__num-ico > * { animation: none; }
+    .adv__ico svg > *, .adv__num-ico > * { stroke-dasharray: none; }
     .adv__card { filter: none; }
     .adv__item.is-hit .adv__node::after { animation: none; }
 }

@@ -14,7 +14,7 @@
         <div class="adv__cards">
           {% for item in items %}
           <div class="adv__card{{ loop.first ? ' is-cur' }}" data-adv-card>
-            <span class="adv__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">{{ item.icon }}</svg></span>
+            <span class="adv__ico adv__ico--{{ item.icon_key }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">{{ item.icon }}</svg></span>
             <p class="adv__card-title">{{ item.title }}</p>
             <p class="adv__card-descr">{{ item.descr }}</p>
           </div>
@@ -36,7 +36,7 @@
           {% for item in items %}
           <li class="adv__item" data-adv-item>
             <span class="adv__node" aria-hidden="true"></span>
-            <p class="adv__num"><svg class="adv__num-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ item.icon }}</svg>{{ item.order }}</p>
+            <p class="adv__num"><svg class="adv__num-ico adv__ico--{{ item.icon_key }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ item.icon }}</svg>{{ item.order }}</p>
             <h3 class="adv__item-title">{{ item.title }}</h3>
             <p class="adv__item-descr">{{ item.descr }}</p>
           </li>

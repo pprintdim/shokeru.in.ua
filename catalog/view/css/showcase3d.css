@@ -263,9 +263,9 @@
     .sc3d-item.is-center img { animation: none; }
 }
 
-/* бокові відступи — як у .container сайту (style.css): max-width 1712/1000/768/480/390 + padding 16px */
+/* бокові відступи — як у .container сайту: max-width 1712/1000/768 + padding 16px, на ≤767 — 14px */
 .scc, .sc3d { --cmax: 1712px; --gut: max(16px, calc((100% - var(--cmax)) / 2 + 16px)); }
 @media (max-width: 1279px) { .scc, .sc3d { --cmax: 1000px; } }
 @media (max-width: 999px) { .scc, .sc3d { --cmax: 768px; } }
-@media (max-width: 767px) { .scc, .sc3d { --cmax: 480px; } }
-@media (max-width: 479px) { .scc, .sc3d { --cmax: 390px; } }
+/* ≤767 контейнер сайту — на всю ширину з padding 14px (features.css) */
+@media (max-width: 767px) { .scc, .sc3d { --gut: 14px; } }

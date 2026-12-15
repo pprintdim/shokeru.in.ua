@@ -68,7 +68,9 @@ class ControllerExtensionModuleBenefits extends Controller {
             }
 
             $data['items'][] = [
-                'icon'       => $icons[$icon],
+                // pathLength="1" — щоб анімація «домальовування» (stroke-dash) була однакова для будь-якої форми
+                'icon'       => preg_replace('~<(path|circle|polyline)\b~', '<$1 pathLength="1"', $icons[$icon]),
+                'icon_key'   => $icon,
                 'title'      => $item['title'] ?? '',
                 'descr'      => html_entity_decode($item['description'] ?? '', ENT_QUOTES, 'UTF-8'),
                 'order'      => sprintf('%02d', $num)
