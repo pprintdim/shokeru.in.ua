@@ -359,7 +359,7 @@
 			}
 			if (!drag.moved) return;
 			U.yaw += dx * 0.45; U.pitch = clamp(U.pitch + dy * 0.3, -40, 40);
-			U.vy = lerp(U.vy, dx * 0.45 / dtm, 0.5); U.vp = lerp(U.vp, dy * 0.3 / dtm, 0.5); U.idle = 0;
+			U.vy = clamp(lerp(U.vy, dx * 0.45 / dtm, 0.5), -720, 720); U.vp = clamp(lerp(U.vp, dy * 0.3 / dtm, 0.5), -160, 160); U.idle = 0;
 		}, { passive: true });
 		sticky.addEventListener('pointerleave', () => { hoverOk = false; }, { passive: true });
 
@@ -459,7 +459,7 @@
 				BT.em += (emT - BT.em) * damp(on ? 30 : 10, dt);
 				BT.mesh.material.emissiveIntensity = BT.em;
 				redGlow.visible = BT.em > 0.3 && facing;
-				if (redGlow.visible) { redGlow.position.copy(btnW).addScaledVector(btnNW, btnRW * 0.6); redGlow.scale.setScalar(btnRW * (on ? 7 : 4)); redGlow.material.opacity = clamp(BT.em / 3) * 0.9; }
+				if (redGlow.visible) { redGlow.position.copy(btnW).addScaledVector(btnNW, btnRW * 0.6); redGlow.scale.setScalar(btnRW * (on ? 4.2 : 2.8)); redGlow.material.opacity = clamp(BT.em / 3) * 0.6; }
 				// підказка: пульс навколо кнопки, поки її не натискали; ховається на переходах
 				const showRing = !everPressed && facing && !moving && e > 0.95;
 				ring.material.opacity += ((showRing ? 1 : 0) - ring.material.opacity) * damp(5, dt);
@@ -467,8 +467,8 @@
 				if (ring.visible) {
 					const ph = (t % 1.6) / 1.6;
 					ring.position.copy(btnW).addScaledVector(btnNW, btnRW * 0.3);
-					ring.scale.setScalar(btnRW * (2.6 + ph * 2.4));
-					ring.material.opacity *= 1; ring.material.color.setScalar(1 - ph * 0.85);
+					ring.scale.setScalar(btnRW * (2.1 + ph * 1.9));
+					ring.material.color.setScalar(1 - ph * 0.85);
 				}
 			} else hover = FINE && hoverOk && !drag.on ? hitTest(hx, hy) : null;
 			sticky.style.cursor = drag.on && drag.moved ? 'grabbing' : hover === 'btn' ? 'pointer' : hover === 'body' ? 'grab' : '';
