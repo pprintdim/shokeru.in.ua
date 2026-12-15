@@ -501,8 +501,8 @@
 		const dt = Math.min(0.05, (now - last) / 1000); last = now;
 		const p = progress(), dp = p - pPrev;
 		pPrev = p;
-		if (dp < -0.0005) {
-			// угору: якщо на екрані не перший крок — одразу на нього
+		if (dp < -0.0005 && !tw) {
+			// угору (рука користувача, не доводка/крок-твін): якщо на екрані не перший крок — одразу на нього
 			if (!hold && (sp > 0.004 || revK < 1)) toFirst();
 			hold = true; anc = -1;
 		} else if (dp > 0.0005 && hold) {
