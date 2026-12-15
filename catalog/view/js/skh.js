@@ -72,6 +72,7 @@
 
 	// ── сцена (three.js вантажиться модулем; до готовності видно лише фон і картки)
 	let S = null;
+	const interact = { off: () => {} };
 	(async () => {
 		const base = host.dataset.three;
 		const THREE = await import(base + 'three.module.min.js');
@@ -202,6 +203,200 @@
 			}
 		};
 
+		// ── звук (лише після дії користувача): клац кнопки й тріск розряду, поки кнопку натиснуто. Вимкнений звук
+		// на головній (кнопка в 3D-блоці, sessionStorage s3dSound=0) діє і тут
+		const snd = (() => {
+			let ac = null, nb = null, live = null;
+			const muted = () => { try { return sessionStorage.getItem('s3dSound') === '0'; } catch (er) { return false; } };
+			const ctx = () => { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); return ac; };
+			const noise = () => {
+				if (nb) return nb;
+				const sr = ac.sampleRate, n = Math.floor(sr * 1.6); nb = ac.createBuffer(1, n, sr);
+				const d = nb.getChannelData(0); let env = 0;
+				for (let i = 0; i < n; i++) { if (Math.random() < 0.004) env = 0.5 + Math.random() * 0.5; env *= 0.9975; d[i] = (Math.random() * 2 - 1) * (0.2 + env * 0.8); }
+				return nb;
+			};
+			return {
+				tick(v) {
+					if (muted()) return;
+					try {
+						const a = ctx(), tt = a.currentTime, o = a.createOscillator(), g = a.createGain();
+						o.type = 'square'; o.frequency.setValueAtTime(v > 0.8 ? 2400 : 1700, tt); o.frequency.exponentialRampToValueAtTime(600, tt + 0.03);
+						g.gain.setValueAtTime(0.09 * v, tt); g.gain.exponentialRampToValueAtTime(0.0001, tt + 0.04);
+						o.connect(g).connect(a.destination); o.start(tt); o.stop(tt + 0.05);
+					} catch (er) { /* без звуку */ }
+				},
+				start() {
+					if (live || muted()) return;
+					try {
+						const a = ctx(), tt = a.currentTime;
+						const src = a.createBufferSource(); src.buffer = noise(); src.loop = true;
+						const hp = a.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1400;
+						const g = a.createGain(); g.gain.setValueAtTime(0.0001, tt); g.gain.exponentialRampToValueAtTime(0.3, tt + 0.03);
+						src.connect(hp).connect(g).connect(a.destination);
+						const o = a.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 96;
+						const og = a.createGain(); og.gain.setValueAtTime(0.0001, tt); og.gain.exponentialRampToValueAtTime(0.045, tt + 0.04);
+						o.connect(og).connect(a.destination); src.start(tt); o.start(tt);
+						live = { src, o, g, og };
+					} catch (er) { live = null; }
+				},
+				stop() {
+					if (!live) return;
+					const tt = ac.currentTime, L = live; live = null;
+					[L.g, L.og].forEach(n => { n.gain.cancelScheduledValues(tt); n.gain.setValueAtTime(n.gain.value, tt); n.gain.setTargetAtTime(0.0001, tt, 0.03); });
+					L.src.stop(tt + 0.25); L.o.stop(tt + 0.25);
+				}
+			};
+		})();
+
+		// ── інтерактив: драг крутить модель (відпустив — інерція, потім повертається в позу кроку), червона кнопка —
+		// справжній вмикач: натиснув і тримаєш — розряд, поки тримаєш; коротке натискання фіксує розряд на кілька секунд
+		// (повторне — вимикає). Кнопка — трикутники моделі з червоним кольором текстури, винесені в окрему сітку
+		const U = { yaw: 0, pitch: 0, vy: 0, vp: 0, idle: 9 };
+		const BT = { mesh: null, owner: null, c: new THREE.Vector3(), n: new THREE.Vector3(), r: 0, depth: 0, bp: 1, bv: 0, em: 0 };
+		const btnW = new THREE.Vector3(), btnNW = new THREE.Vector3(), toCam = new THREE.Vector3();
+		let on = false, latch = 0, holding = false, wasLatched = false, downT = 0, kick = 0, hover = null, facing = false, btnRW = 0, everPressed = false;
+		const setOn = v => { if (v === on) return; on = v; v ? snd.start() : snd.stop(); };
+
+		// невидима коробка-«тіло» для влучання курсором (рейкаст по 12 трикутниках, а не по всій моделі)
+		const proxy = new THREE.Mesh(new THREE.BoxGeometry(size.x * 0.96, size.y * 0.9, size.z * 0.9), new THREE.MeshBasicMaterial());
+		proxy.visible = false; holder.add(proxy);
+
+		// кільце-підказка біля кнопки: пульсує, доки кнопку ще не натискали
+		const ringTex = (() => {
+			const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d');
+			x.strokeStyle = 'rgba(197,255,36,1)'; x.lineWidth = 7; x.shadowColor = 'rgba(197,255,36,.9)'; x.shadowBlur = 14;
+			x.beginPath(); x.arc(64, 64, 44, 0, Math.PI * 2); x.stroke();
+			const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; return tx;
+		})();
+		const ring = new THREE.Sprite(new THREE.SpriteMaterial({ map: ringTex, transparent: true, opacity: 0, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending }));
+		ring.renderOrder = 10; ring.visible = false; scene.add(ring);
+		// червоне сяйво кнопки, коли вона ввімкнена
+		const redTex = (() => {
+			const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d');
+			const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,60,40,.9)'); g.addColorStop(0.4, 'rgba(255,40,20,.25)'); g.addColorStop(1, 'rgba(255,40,20,0)');
+			x.fillStyle = g; x.fillRect(0, 0, 64, 64); const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; return tx;
+		})();
+		const redGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: redTex, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+		redGlow.renderOrder = 9; redGlow.visible = false; scene.add(redGlow);
+
+		const findButton = () => {
+			let M = null, most = 0;
+			root.traverse(o => { if (o.isMesh && o.material.map && o.geometry.attributes.uv && o.geometry.attributes.position.count > most) { most = o.geometry.attributes.position.count; M = o; } });
+			if (!M || !M.material.map.image) return;
+			const W = 512, cv = document.createElement('canvas'); cv.width = cv.height = W;
+			const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(M.material.map.image, 0, 0, W, W);
+			const px = cx.getImageData(0, 0, W, W).data;
+			const g = M.geometry, P = g.attributes.position, NA = g.attributes.normal, UVA = g.attributes.uv, I = g.index;
+			const T = (I ? I.count : P.count) / 3, vi = k => I ? I.getX(k) : k;
+			const isRed = (u, v) => {
+				u -= Math.floor(u); v -= Math.floor(v);
+				const i = (Math.min(W - 1, v * W | 0) * W + Math.min(W - 1, u * W | 0)) * 4, R = px[i], Gc = px[i + 1], Bc = px[i + 2];
+				return R > 140 && Gc < 95 && Bc < 95 && R > Gc * 2.2;
+			};
+			const a = new THREE.Vector3(), b = new THREE.Vector3(), c3 = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
+			const red = [];
+			for (let t3 = 0; t3 < T; t3++) {
+				const ia = vi(t3 * 3), ib = vi(t3 * 3 + 1), ic = vi(t3 * 3 + 2);
+				if (!isRed((UVA.getX(ia) + UVA.getX(ib) + UVA.getX(ic)) / 3, (UVA.getY(ia) + UVA.getY(ib) + UVA.getY(ic)) / 3)) continue;
+				a.fromBufferAttribute(P, ia); b.fromBufferAttribute(P, ib); c3.fromBufferAttribute(P, ic);
+				e1.subVectors(b, a); e2.subVectors(c3, a); const n = new THREE.Vector3().crossVectors(e1, e2), ar = n.length() / 2;
+				if (!ar) continue;
+				red.push({ ia, ib, ic, ar, n, p: a.clone().add(b).add(c3).divideScalar(3) });
+			}
+			if (red.length < 6) return;
+			g.computeBoundingBox(); const len = g.boundingBox.getSize(new THREE.Vector3()).length();
+			// найщільніше скупчення червоного (сама кнопка), дрібні червоні цятки деінде відкидаються
+			const R0 = 0.05 * len, probe = red.length > 1500 ? red.filter((_, i) => i % Math.ceil(red.length / 1500) === 0) : red;
+			let best = null, bestA = 0;
+			probe.forEach(q => { let s = 0; red.forEach(o => { if (o.p.distanceToSquared(q.p) < R0 * R0) s += o.ar; }); if (s > bestA) { bestA = s; best = q.p; } });
+			const keep = red.filter(o => o.p.distanceTo(best) < R0 * 2);
+			let area = 0; const cen = new THREE.Vector3(), fn = new THREE.Vector3(), vn = new THREE.Vector3();
+			keep.forEach(o => { area += o.ar; cen.addScaledVector(o.p, o.ar); fn.add(o.n); if (NA) [o.ia, o.ib, o.ic].forEach(k => vn.add(a.fromBufferAttribute(NA, k))); });
+			cen.divideScalar(area); fn.normalize();
+			if (NA && vn.lengthSq() && fn.dot(vn) < 0) fn.negate();
+			// окрема сітка кнопки поверх тієї самої ділянки (оригінал лишається під нею — щілин при натисканні нема)
+			const pos = new Float32Array(keep.length * 9), nor = new Float32Array(keep.length * 9), uv = new Float32Array(keep.length * 6);
+			keep.forEach((o, j) => [o.ia, o.ib, o.ic].forEach((k, m) => {
+				const q = j * 3 + m;
+				pos[q * 3] = P.getX(k); pos[q * 3 + 1] = P.getY(k); pos[q * 3 + 2] = P.getZ(k);
+				if (NA) { nor[q * 3] = NA.getX(k); nor[q * 3 + 1] = NA.getY(k); nor[q * 3 + 2] = NA.getZ(k); }
+				uv[q * 2] = UVA.getX(k); uv[q * 2 + 1] = UVA.getY(k);
+			}));
+			const bg = new THREE.BufferGeometry();
+			bg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); bg.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+			if (NA) bg.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); else bg.computeVertexNormals();
+			const bm = M.material.clone();
+			bm.emissive = new THREE.Color(0xffffff); bm.emissiveMap = M.material.map; bm.emissiveIntensity = 0;
+			bm.polygonOffset = true; bm.polygonOffsetFactor = -2; bm.polygonOffsetUnits = -2;
+			const mesh = new THREE.Mesh(bg, bm); mesh.frustumCulled = false; M.add(mesh);
+			Object.assign(BT, { mesh, owner: M, c: cen, n: fn, r: Math.sqrt(area / Math.PI), depth: 0.009 * len });
+		};
+
+		const rc = new THREE.Raycaster(), ndc = new THREE.Vector2(), hits = [];
+		const hitTest = (x, y) => {
+			const bx = canvas.getBoundingClientRect();
+			ndc.set((x - bx.left) / bx.width * 2 - 1, -((y - bx.top) / bx.height) * 2 + 1);
+			rc.setFromCamera(ndc, cam);
+			// кнопка: промінь проходить біля її центру (з запасом — кнопка дрібна), і вона дивиться на глядача
+			if (BT.mesh && facing && rc.ray.distanceToPoint(btnW) < Math.max(btnRW * 1.7, 0.05)) return 'btn';
+			hits.length = 0;
+			return rc.intersectObject(proxy, false, hits).length ? 'body' : null;
+		};
+		const skip = el => el.closest('.skh-card, a, button, input, .skh__dots');
+		const drag = { on: false, id: -1, x: 0, y: 0, x0: 0, y0: 0, t: 0, moved: false, what: null };
+		let hx = -1, hy = -1, hoverOk = false;
+
+		sticky.addEventListener('pointermove', e => {
+			hx = e.clientX; hy = e.clientY; hoverOk = e.pointerType === 'mouse' && !skip(e.target);
+			if (!drag.on || e.pointerId !== drag.id) return;
+			const dx = e.clientX - drag.x, dy = e.clientY - drag.y, now = performance.now(), dtm = Math.max(8, now - drag.t) / 1000;
+			drag.x = e.clientX; drag.y = e.clientY; drag.t = now;
+			if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 6) {
+				drag.moved = true;
+				// потягнув з кнопки — це вже не натискання
+				if (drag.what === 'btn') { holding = false; if (!wasLatched) setOn(false); }
+			}
+			if (!drag.moved) return;
+			U.yaw += dx * 0.45; U.pitch = clamp(U.pitch + dy * 0.3, -40, 40);
+			U.vy = lerp(U.vy, dx * 0.45 / dtm, 0.5); U.vp = lerp(U.vp, dy * 0.3 / dtm, 0.5); U.idle = 0;
+		}, { passive: true });
+		sticky.addEventListener('pointerleave', () => { hoverOk = false; }, { passive: true });
+
+		sticky.addEventListener('pointerdown', e => {
+			if (!S || (e.pointerType === 'mouse' && e.button !== 0) || skip(e.target)) return;
+			const what = hitTest(e.clientX, e.clientY);
+			// мишею — тільки по моделі; пальцем — будь-де на сцені (горизонтальний свайп крутить, вертикальний гортає)
+			if (!what && e.pointerType === 'mouse') return;
+			Object.assign(drag, { on: true, id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), moved: false, what });
+			U.vy = U.vp = 0;
+			if (e.pointerType === 'mouse') e.preventDefault();
+			try { sticky.setPointerCapture(e.pointerId); } catch (er) { /* */ }
+			if (what === 'btn') {
+				wasLatched = latch > 0; holding = true; downT = performance.now(); kick = 1; everPressed = true;
+				if (!wasLatched) setOn(true);
+				snd.tick(1);
+			}
+		});
+		const up = (e, cancel) => {
+			if (!drag.on || e.pointerId !== drag.id) return;
+			drag.on = false;
+			if (drag.what === 'btn' && holding) {
+				holding = false;
+				const held = performance.now() - downT;
+				if (wasLatched) { latch = 0; setOn(false); }
+				else if (held < 320 && !cancel) latch = 3.2;
+				else setOn(false);
+				snd.tick(0.7);
+			} else if (!drag.moved && !cancel && drag.what === 'body') {
+				// клік по корпусу — короткий розряд і поштовх
+				burst = Math.max(burst, 0.32); burstPow = 1.15; kick = 0.6; U.vy += (Math.random() > 0.5 ? 1 : -1) * 140; U.idle = 0;
+			}
+		};
+		sticky.addEventListener('pointerup', e => up(e, false));
+		sticky.addEventListener('pointercancel', e => up(e, true));
+		interact.off = () => { holding = false; latch = 0; setOn(false); drag.on = false; };
+
 		// ── кадр сцени: i0/k — сегмент між позами й частка переходу (0..1), moving — чи йде перехід
 		let en = 0, burst = 0, burstPow = 1, nextBurst = 1.2, lastCard = -1, t = 0;
 		S = (i0, k, cardIdx, moving, dt) => {
@@ -212,24 +407,75 @@
 			const arcK = Math.sin(Math.PI * k);
 			ptr.x += (ptr.tx - ptr.x) * damp(7, dt); ptr.y += (ptr.ty - ptr.y) * damp(7, dt);
 
-			// поза + курсор + «дихання» (періоди різні, щоб не було маятника)
-			const yaw = lerp(A.yaw, B.yaw, k) + ptr.x * 4 + Math.sin(t * 2 * Math.PI / 6.2) * 2.2;
-			const pitch = lerp(A.pitch, B.pitch, k) + ptr.y * 3 + Math.cos(t * 2 * Math.PI / 4.6) * 0.9;
+			// драг: інерція після відпускання, далі пружно назад у позу кроку (до найближчого повного оберту)
+			if (cardIdx !== lastCard && lastCard >= 0) U.idle = Math.max(U.idle, 1.4);
+			if (!drag.on) {
+				if (Math.abs(U.vy) > 2 || Math.abs(U.vp) > 2) {
+					U.yaw += U.vy * dt; U.pitch = clamp(U.pitch + U.vp * dt, -40, 40);
+					const f = Math.exp(-3.2 * dt); U.vy *= f; U.vp *= f; U.idle = 0;
+				} else { U.vy = U.vp = 0; U.idle += dt; }
+				if (U.idle > 1.4) {
+					const ty = Math.round(U.yaw / 360) * 360, kk = damp(3, dt);
+					U.yaw += (ty - U.yaw) * kk; U.pitch -= U.pitch * kk;
+					if (Math.abs(U.yaw - ty) < 0.05 && Math.abs(U.pitch) < 0.05) U.yaw = U.pitch = 0;
+				}
+			}
+			// вмикач: зафіксований розряд гасне сам
+			if (latch > 0 && !holding) { latch -= dt; if (latch <= 0) { latch = 0; setOn(false); snd.tick(0.5); } }
+			kick = Math.max(0, kick - dt * 6);
+			const sh = on ? 1 : 0;
+
+			// поза + курсор + «дихання» (періоди різні, щоб не було маятника) + драг + дрож під час розряду
+			const yaw = lerp(A.yaw, B.yaw, k) + ptr.x * 4 + Math.sin(t * 2 * Math.PI / 6.2) * 2.2 + U.yaw + sh * (Math.random() - 0.5) * 1.2;
+			const pitch = lerp(A.pitch, B.pitch, k) + ptr.y * 3 + Math.cos(t * 2 * Math.PI / 4.6) * 0.9 + U.pitch + sh * (Math.random() - 0.5) * 0.8 - kick * 3;
 			const roll = lerp(A.roll, B.roll, k) + Math.sin(t * 2 * Math.PI / 5.3) * 0.8;
 			pivot.rotation.set(pitch * RAD, yaw * RAD, roll * RAD);
 			// позиція: дуга — на переході модель відходить углиб і трохи піднімається, а не ріже екран по прямій
 			const x = lerp(poseX(i0), poseX(i1), k) * visW + ptr.x * 0.03;
 			const yBase = DESK ? -0.02 * visH : 0.19 * visH;
 			const y = yBase + arcK * 0.06 * visH * (DESK ? 1 : 0.4) + Math.sin(t * 2 * Math.PI / 3.7) * 0.012 * visH - ptr.y * 0.02 - (1 - e) * 0.08 * visH;
-			const z = -arcK * (DESK ? 1.6 : 0.8);
+			const z = -arcK * (DESK ? 1.6 : 0.8) - kick * 0.12;
 			const sc = baseScale * lerp(A.s, B.s, k);
-			pivot.position.set(x, y, z);
+			const jit = sh * 0.004 * visH;
+			pivot.position.set(x + (Math.random() - 0.5) * jit, y + (Math.random() - 0.5) * jit, z);
 			pivot.scale.setScalar(sc * (0.86 + 0.14 * e));
+			pivot.updateMatrixWorld(true);
 			floor.position.set(x, y - 1.15 * sc, z - 0.4);
 			floor.scale.set(3.4 * sc, 0.8 * sc, 1);
-			floor.material.opacity = (0.16 + (burst > 0 ? 0.14 : 0)) * e * (1 - 0.6 * arcK);
+			floor.material.opacity = (0.16 + (burst > 0 ? 0.14 : 0) + sh * 0.12) * e * (1 - 0.6 * arcK);
 
-			// розряд: на приході на новий крок — одразу, далі сплесками раз на 2–3 с; на переході приглушений
+			// кнопка: пружина з перехльостом (натиснута — втоплена, зафіксована — напівутоплена), світіння
+			if (BT.mesh) {
+				const target = holding ? 0 : on ? 0.3 : 1;
+				BT.bv += ((target - BT.bp) * 900 - BT.bv * 26) * dt; BT.bp += BT.bv * dt;
+				BT.mesh.position.copy(BT.n).multiplyScalar(BT.depth * BT.bp);
+				btnW.copy(BT.c).addScaledVector(BT.n, BT.depth * BT.bp); BT.owner.localToWorld(btnW);
+				btnNW.copy(BT.n).transformDirection(BT.owner.matrixWorld);
+				facing = btnNW.dot(toCam.subVectors(cam.position, btnW).normalize()) > 0.18;
+				btnRW = BT.r * BT.owner.matrixWorld.getMaxScaleOnAxis();
+				// наведення мишею: раз на кадр (модель рухається й під нерухомим курсором)
+				hover = FINE && hoverOk && !drag.on ? hitTest(hx, hy) : null;
+				const emT = on ? 2.4 + Math.random() * 1.6 : hover === 'btn' ? 0.9 : 0.12;
+				BT.em += (emT - BT.em) * damp(on ? 30 : 10, dt);
+				BT.mesh.material.emissiveIntensity = BT.em;
+				redGlow.visible = BT.em > 0.3 && facing;
+				if (redGlow.visible) { redGlow.position.copy(btnW).addScaledVector(btnNW, btnRW * 0.6); redGlow.scale.setScalar(btnRW * (on ? 7 : 4)); redGlow.material.opacity = clamp(BT.em / 3) * 0.9; }
+				// підказка: пульс навколо кнопки, поки її не натискали; ховається на переходах
+				const showRing = !everPressed && facing && !moving && e > 0.95;
+				ring.material.opacity += ((showRing ? 1 : 0) - ring.material.opacity) * damp(5, dt);
+				ring.visible = ring.material.opacity > 0.01;
+				if (ring.visible) {
+					const ph = (t % 1.6) / 1.6;
+					ring.position.copy(btnW).addScaledVector(btnNW, btnRW * 0.3);
+					ring.scale.setScalar(btnRW * (2.6 + ph * 2.4));
+					ring.material.opacity *= 1; ring.material.color.setScalar(1 - ph * 0.85);
+				}
+			} else hover = FINE && hoverOk && !drag.on ? hitTest(hx, hy) : null;
+			sticky.style.cursor = drag.on && drag.moved ? 'grabbing' : hover === 'btn' ? 'pointer' : hover === 'body' ? 'grab' : '';
+
+			// розряд: на приході на новий крок — одразу, далі сплесками раз на 2–3 с; на переході приглушений;
+			// поки вмикач натиснуто — безперервно
+			if (on) { burst = Math.max(burst, 0.06); burstPow = 1.5; }
 			const level = lerp(A.arc, B.arc, k) * (moving ? 0.6 : 1);
 			if (cardIdx !== lastCard) { if (lastCard >= 0) { burst = 0.42; burstPow = level * 1.2; } lastCard = cardIdx; }
 			nextBurst -= dt;
@@ -258,8 +504,20 @@
 		pivot.scale.setScalar(baseScale); core.visible = glow.visible = branch.visible = true; emit(new THREE.Vector3(), 1, 0);
 		FORMS.forEach(() => { arc(1); r.render(scene, cam); }); r.compile(scene, cam); hideArc();
 		host.classList.add('is-ready');
-		// гачок для headless-перевірки поз: кадр сцени як PNG
-		window.skhDebug = { pivot, POSES, png: () => { r.render(scene, cam); return r.domElement.toDataURL('image/png'); } };
+		// пошук кнопки — один раз, коли модель уже на екрані (розбір текстури й трикутників ~десятки мс, не під час кроків)
+		setTimeout(() => {
+			try { findButton(); } catch (er) { console.warn('skh: кнопку не знайдено', er); }
+			if (BT.mesh) { BT.mesh.material.emissiveIntensity = 0.5; r.compile(scene, cam); }
+		}, 300);
+		// гачок для перевірки: кадр сцени як PNG і екранні координати кнопки
+		window.skhDebug = {
+			pivot, POSES, U, png: () => { r.render(scene, cam); return r.domElement.toDataURL('image/png'); },
+			btn: () => {
+				if (!BT.mesh) return null;
+				const v = btnW.clone().project(cam), bx = canvas.getBoundingClientRect();
+				return { tris: BT.mesh.geometry.attributes.position.count / 3, facing, r: btnRW, x: bx.left + (v.x + 1) / 2 * bx.width, y: bx.top + (1 - v.y) / 2 * bx.height, on, latch };
+			}
+		};
 	})().catch(e => { console.error(e); host.classList.add('is-fail'); });
 
 	// ── кадр сторінки
@@ -284,8 +542,8 @@
 		if (visible && !document.hidden) requestAnimationFrame(frame);
 	};
 	const run = () => { last = performance.now(); requestAnimationFrame(frame); };
-	new IntersectionObserver(es => { const was = visible; visible = es[0].isIntersecting; if (visible && !was) run(); }, { rootMargin: '120px' }).observe(host);
-	document.addEventListener('visibilitychange', () => { if (!document.hidden && visible) run(); });
+	new IntersectionObserver(es => { const was = visible; visible = es[0].isIntersecting; if (visible && !was) run(); if (!visible) interact.off(); }, { rootMargin: '120px' }).observe(host);
+	document.addEventListener('visibilitychange', () => { if (document.hidden) interact.off(); else if (visible) run(); });
 	run();
 
 	if (!DESK) return;
