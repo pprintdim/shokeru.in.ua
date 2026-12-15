@@ -1,0 +1,223 @@
+/* «Переваги роботи з нами» (модуль benefits, extension/module/benefits.twig): розряд по скролу — js/adv.js.
+   ПК (≥1024): ліворуч липкі заголовок і великий контурний номер поточного пункту, праворуч пункти на лінії.
+   Телефон: усе в одну колонку, лінія з зарядом ліворуч від пунктів. Без JS — усі пункти увімкнені. */
+.adv {
+    --adv-lime: #C5FF24;
+    --adv-ease: cubic-bezier(.22, 1, .36, 1);
+    position: relative;
+    padding: 104px 0;
+    background: #202222;
+    color: #fff;
+    font-family: 'Montserrat', sans-serif;
+}
+.adv__inner {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 64px;
+    align-items: start;
+}
+.adv__aside {
+    position: sticky;
+    top: 120px;
+}
+.adv__title { margin: 0; }
+.adv__descr {
+    margin: 24px 0 0;
+    max-width: 520px;
+    font-size: 17px;
+    line-height: 1.6;
+    color: rgba(255, 255, 255, .72);
+}
+/* великий номер поточного пункту: контур лайму, зміна — м'який зсув і розчинення */
+.adv__big {
+    position: relative;
+    margin-top: 40px;
+    height: clamp(150px, 15vw, 250px);
+    pointer-events: none;
+}
+.adv__big-n {
+    position: absolute;
+    left: -.04em;
+    top: 0;
+    font-size: clamp(150px, 15vw, 250px);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -.04em;
+    color: transparent;
+    -webkit-text-stroke: 2px rgba(197, 255, 36, .55);
+    opacity: 0;
+    translate: 0 24px;
+    transition: opacity .5s var(--adv-ease), translate .6s var(--adv-ease);
+}
+.adv__big-n.is-cur { opacity: 1; translate: 0 0; }
+.adv__big-n.is-up { translate: 0 -24px; }
+.adv__count {
+    margin: 16px 0 0;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .14em;
+    color: rgba(255, 255, 255, .5);
+}
+.adv__count span { color: var(--adv-lime); }
+
+/* пункти й лінія */
+.adv__track { position: relative; }
+.adv__list { margin: 0; padding: 0; list-style: none; }
+.adv__item {
+    position: relative;
+    padding: 30px 0 30px 72px;
+    border-bottom: 1px solid rgba(255, 255, 255, .08);
+    transition: opacity .5s ease;
+}
+.adv__item:first-child { padding-top: 8px; }
+.adv__item:last-child { border-bottom: 0; }
+.adv__num {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .14em;
+    color: rgba(197, 255, 36, .8);
+}
+.adv__item-title {
+    margin: 8px 0 0;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-transform: uppercase;
+    color: #fff;
+    transition: color .4s ease;
+}
+.adv__item-descr {
+    margin: 12px 0 0;
+    max-width: 640px;
+    font-size: 16px;
+    line-height: 1.6;
+    color: rgba(255, 255, 255, .72);
+}
+/* вузол пункту: коло на лінії; увімкнений — лаймове ядро з сяйвом, на вмиканні — кільце-спалах */
+.adv__node {
+    position: absolute;
+    left: 12px;
+    top: 34px;
+    width: 22px;
+    height: 22px;
+    box-sizing: border-box;
+    border: 2px solid rgba(255, 255, 255, .22);
+    border-radius: 50%;
+    background: #202222;
+    z-index: 2;
+    transition: border-color .35s ease, box-shadow .35s ease;
+}
+.adv__item:first-child .adv__node { top: 12px; }
+.adv__node::before {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border-radius: 50%;
+    background: var(--adv-lime);
+    scale: 0;
+    transition: scale .35s var(--adv-ease);
+}
+.adv__node::after {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    border: 2px solid var(--adv-lime);
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
+}
+.adv__item.is-lit .adv__node { border-color: var(--adv-lime); box-shadow: 0 0 14px rgba(197, 255, 36, .45); }
+.adv__item.is-lit .adv__node::before { scale: 1; }
+.adv__item.is-hit .adv__node::after { animation: adv-hit .7s ease-out; }
+.adv__item.is-cur .adv__item-title { color: var(--adv-lime); }
+@keyframes adv-hit {
+    from { opacity: .9; scale: 1; }
+    to { opacity: 0; scale: 2.6; }
+}
+
+.adv__rail {
+    position: absolute;
+    left: 22px;
+    top: 0;
+    width: 2px;
+    height: 0;
+    background: rgba(255, 255, 255, .1);
+    z-index: 1;
+    pointer-events: none;
+}
+.adv__fill {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(rgba(197, 255, 36, .35), var(--adv-lime));
+    box-shadow: 0 0 10px rgba(197, 255, 36, .5);
+    transform-origin: 0 0;
+    transform: scaleY(0);
+}
+/* заряд на голові лінії: біле ядро з лаймовим сяйвом і дрібні дуги, що мерехтять */
+.adv__spark {
+    position: absolute;
+    left: 1px;
+    top: 0;
+    width: 0;
+    height: 0;
+    opacity: 0;
+    transition: opacity .3s ease;
+}
+.adv__spark::before {
+    content: "";
+    position: absolute;
+    left: -6px;
+    top: -6px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 8px 2px var(--adv-lime), 0 0 26px 8px rgba(197, 255, 36, .45);
+}
+.adv__spark svg {
+    position: absolute;
+    left: -22px;
+    top: -22px;
+    width: 44px;
+    height: 44px;
+    overflow: visible;
+}
+.adv__bolt { stroke: var(--adv-lime); stroke-width: 1.6; opacity: 0; filter: drop-shadow(0 0 3px rgba(197, 255, 36, .9)); }
+.adv__bolt--1 { animation: adv-flick .42s steps(1) infinite; }
+.adv__bolt--2 { animation: adv-flick .42s steps(1) infinite .14s; stroke: #fff; stroke-width: 1.2; }
+.adv__bolt--3 { animation: adv-flick .42s steps(1) infinite .28s; }
+@keyframes adv-flick {
+    0% { opacity: 1; }
+    33% { opacity: 0; }
+}
+
+/* з JS: неувімкнені пункти приглушені, заряд видно, поки він у русі по лінії */
+.adv.is-js .adv__item:not(.is-lit) { opacity: .4; }
+.adv.is-js .adv__spark.is-on { opacity: 1; }
+
+@media (max-width: 1279px) {
+    .adv { padding: 80px 0; }
+    .adv__inner { gap: 40px; }
+    .adv__item-title { font-size: 21px; }
+}
+@media (max-width: 1023px) {
+    .adv { padding: 56px 0 64px; }
+    .adv__inner { grid-template-columns: 1fr; gap: 32px; }
+    .adv__aside { position: static; }
+    .adv__descr { font-size: 16px; margin-top: 16px; }
+    .adv__big, .adv__count { display: none; }
+    .adv__item { padding: 22px 0 22px 52px; }
+    .adv__item:first-child { padding-top: 4px; }
+    .adv__node { left: 4px; top: 26px; width: 20px; height: 20px; }
+    .adv__item:first-child .adv__node { top: 8px; }
+    .adv__rail { left: 13px; }
+    .adv__num { font-size: 12px; }
+    .adv__item-title { font-size: 18px; }
+    .adv__item-descr { font-size: 15px; margin-top: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .adv__big-n, .adv__item, .adv__node, .adv__node::before { transition: none; }
+    .adv__bolt { animation: none; }
+    .adv__item.is-hit .adv__node::after { animation: none; }
+}

@@ -1,19 +1,38 @@
-<section class="advantages">
-            <div class="container">
-                <div class="advantages__inner">
-                    <div class="advantages__top">
-                        <h2 class="advantages__title title">{{ title }}</h2>
-                        <p class="advantages__descr">{{ description }}</p>
-                    </div>
-                    <div class="advantages__block">
-                        {% for item in items %}
-                            <div class="advantages__item{{ loop.last ? ' advantages__item-fill' : '' }}">
-                                <p class="advantages__item-number">{{ item.order }}</p>
-                                <h3 class="advantages__item-title">{{ item.title }}</h3>
-                                <p class="advantages__item-descr">{{ item.descr }}</p>
-                            </div>
-                        {% endfor %}
-                    </div>
-                </div>
-            </div>
+{# «Переваги роботи з нами» (модуль benefits): розряд по скролу. Ліворуч заголовок і великий контурний номер поточного пункту
+   (на ПК липкий), праворуч пункти на лінії — лаймовий заряд біжить лінією за скролом і «вмикає» вузол кожного пункту.
+   Секцію не закріплюємо й колесо не перехоплюємо: угору заряд просто відкочується. Без JS і при reduced-motion — усі пункти
+   увімкнені. Стилі — css/adv.css, логіка — js/adv.js. #}
+<section class="adv" data-adv>
+  <div class="container adv__inner">
+    <div class="adv__aside">
+      <h2 class="title adv__title">{{ title }}</h2>
+      {% if description %}<p class="adv__descr">{{ description }}</p>{% endif %}
+      <div class="adv__big" aria-hidden="true">
+        {% for item in items %}<span class="adv__big-n{{ loop.first ? ' is-cur' }}" data-adv-big>{{ item.order }}</span>{% endfor %}
+      </div>
+      <p class="adv__count" aria-hidden="true"><span data-adv-cur>01</span> / {{ '%02d'|format(items|length) }}</p>
+    </div>
+    <div class="adv__track" data-adv-list>
+      <div class="adv__rail" aria-hidden="true" data-adv-rail>
+        <span class="adv__fill" data-adv-fill></span>
+        <span class="adv__spark" data-adv-spark>
+          <svg viewBox="-20 -20 40 40" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <polyline class="adv__bolt adv__bolt--1" points="-14,-6 -6,-1 -9,3 0,8 -2,12 8,16"/>
+            <polyline class="adv__bolt adv__bolt--2" points="14,-8 7,-2 10,2 2,6 4,11 -5,15"/>
+            <polyline class="adv__bolt adv__bolt--3" points="-12,10 -4,6 -6,1 3,-3 1,-8 10,-13"/>
+          </svg>
+        </span>
+      </div>
+      <ol class="adv__list">
+        {% for item in items %}
+        <li class="adv__item" data-adv-item>
+          <span class="adv__node" aria-hidden="true"></span>
+          <p class="adv__num">{{ item.order }}</p>
+          <h3 class="adv__item-title">{{ item.title }}</h3>
+          <p class="adv__item-descr">{{ item.descr }}</p>
+        </li>
+        {% endfor %}
+      </ol>
+    </div>
+  </div>
 </section>

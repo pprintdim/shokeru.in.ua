@@ -61,6 +61,11 @@ class ControllerExtensionModuleBenefits extends Controller {
         // Статус модуля
         $data['status'] = $setting['status'] ?? 1;
 
+        // розряд по скролу: стилі й логіка секції
+        $v = function ($f) { return $f . '?v=' . (int)@filemtime(DIR_ROOT . $f); };
+        $this->document->addStyle($v('catalog/view/css/adv.css'));
+        $this->document->addScript($v('catalog/view/js/adv.js'));
+
         return $this->load->view('extension/module/benefits', $data);
     }
 }
