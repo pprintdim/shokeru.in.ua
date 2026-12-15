@@ -12,9 +12,7 @@
 	var fill = root.querySelector('[data-adv-fill]');
 	var spark = root.querySelector('[data-adv-spark]');
 	var items = Array.prototype.slice.call(root.querySelectorAll('[data-adv-item]'));
-	var bigs = Array.prototype.slice.call(root.querySelectorAll('[data-adv-big]'));
 	var cards = Array.prototype.slice.call(root.querySelectorAll('[data-adv-card]'));
-	var curEl = root.querySelector('[data-adv-cur]');
 
 	if (!track || !rail || items.length < 2) return;
 
@@ -77,7 +75,6 @@
 			});
 		}
 
-		if (curEl) curEl.textContent = (bk < 9 ? '0' : '') + (bk + 1);
 		cur = k;
 	};
 
