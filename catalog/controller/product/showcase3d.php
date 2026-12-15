@@ -80,11 +80,8 @@ class ControllerProductShowcase3d extends Controller {
 		$data['style'] = $v('catalog/view/css/showcase3d.css');
 		$data['script'] = $v('catalog/view/js/showcase3d.js');
 
-		// нова секція категорій (тест на заміну safemode головної): ті самі слайди модуля html_repeater #36
-		$data['cats'] = $this->cats(36);
-		$data['text_cats'] = $this->language->get('text_cats');
-		$data['text_cats_count'] = $this->language->get('text_cats_count');
-		$data['text_cats_all'] = $this->language->get('text_cats_all');
+		// секція категорій — той самий модуль html_repeater #36, що й на головній (до header: він додає scc.css/scc.js у <head>)
+		$data['cats_html'] = $this->load->controller('extension/module/html_repeater', array('module_id' => 36));
 
 		// скрол-хедер з обертом моделі (тест, головну не чіпає) — замість слайдшоу з роликом
 		$data['skh'] = $this->skh();
@@ -161,87 +158,5 @@ class ControllerProductShowcase3d extends Controller {
 			'style'    => 'catalog/view/css/skh.css?v=' . (int)@filemtime(DIR_ROOT . 'catalog/view/css/skh.css'),
 			'cards'    => $cards
 		);
-	}
-
-	// слайди html_repeater: назва категорії й акцент з «Назва [акцент]», абзаци опису, вирізане фото, посилання й кількість товарів
-	private function cats($module_id) {
-		$this->load->model('extension/module/html_repeater');
-		$this->load->model('tool/image');
-
-		$language_id = (int)$this->config->get('config_language_id');
-		$cats = array();
-
-		foreach ($this->model_extension_module_html_repeater->getItems($module_id) as $item) {
-			if (empty($item['meta']['status']) || empty($item['lang'][$language_id])) {
-				continue;
-			}
-
-			$lang = $item['lang'][$language_id];
-			$title = trim(html_entity_decode((string)$lang['title'], ENT_QUOTES, 'UTF-8'));
-			$accent = '';
-
-			if (preg_match('/\[([^\]]+)\]/u', $title, $m)) {
-				$accent = trim($m[1]);
-				$title = trim(str_replace($m[0], '', $title));
-			}
-
-			preg_match_all('~<p[^>]*>(.*?)</p>~su', html_entity_decode((string)$lang['content'], ENT_QUOTES, 'UTF-8'), $pm);
-			$paras = array_values(array_filter(array_map(function ($t) { return trim(strip_tags($t)); }, $pm[1])));
-
-			$path = preg_replace('~^path=~i', '', trim((string)($item['meta']['link'] ?? '')));
-			$link = $path === '' ? '' : (preg_match('~^https?://~i', $path) ? $path : $this->url->link('product/category', 'path=' . $path));
-			$parts = explode('_', $path);
-			$category_id = (int)end($parts);
-			$total = $category_id ? (int)$this->model_catalog_product->getTotalProducts(array('filter_category_id' => $category_id, 'filter_sub_category' => true)) : 0;
-
-			// мінікарусель: до 5 товарів категорії (у наявності першими, далі за порядком сортування)
-			$products = array();
-
-			if (!isset($in_cart)) {
-				$in_cart = array();
-
-				foreach ($this->cart->getProducts() as $line) {
-					$in_cart[(int)$line['product_id']] = true;
-				}
-			}
-
-			if ($category_id) {
-				foreach ($this->model_catalog_product->getProducts(array('filter_category_id' => $category_id, 'filter_sub_category' => true, 'sort' => 'p.sort_order', 'order' => 'ASC', 'start' => 0, 'limit' => 12)) as $product) {
-					if (!$product['image'] || !is_file(DIR_IMAGE . $product['image'])) {
-						continue;
-					}
-
-					// велике фото обраного товару в слайді — вирізка без фону (image/catalog/cutout/<шлях без catalog/>.png), якщо є
-					$cutout = 'catalog/cutout/' . preg_replace('~\.[a-z0-9]+$~i', '.png', preg_replace('~^catalog/~', '', $product['image']));
-
-					$products[] = array(
-						'name'  => $product['name'],
-						'thumb' => $this->model_tool_image->resize($product['image'], 320, 320),
-						'big'   => is_file(DIR_IMAGE . $cutout) ? $this->model_tool_image->webp($cutout) : '',
-						'price' => $this->currency->format($this->tax->calculate($product['special'] ? $product['special'] : $product['price'], $product['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']),
-						'href'  => $this->url->link('product/product', 'product_id=' . $product['product_id']),
-						'id'    => (int)$product['product_id'],
-						'min'   => max(1, (int)$product['minimum']),
-						'in_cart' => isset($in_cart[(int)$product['product_id']]),
-						'stock' => (int)$product['quantity'] > 0 ? 0 : 1
-					);
-				}
-
-				usort($products, function ($a, $b) { return $a['stock'] - $b['stock']; });
-				$products = array_slice($products, 0, 5);
-			}
-
-			$cats[] = array(
-				'products' => count($products) >= 3 ? $products : array(),
-				'name'   => $title,
-				'accent' => $accent,
-				'paras'  => $paras,
-				'image'  => !empty($item['meta']['image']) ? $this->model_tool_image->webp($item['meta']['image']) : '',
-				'link'   => $link,
-				'count'  => $total ? sprintf($this->language->get('text_cats_count'), $total) : ''
-			);
-		}
-
-		return $cats;
 	}
 }
