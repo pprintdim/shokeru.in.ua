@@ -46,6 +46,9 @@
 	// центр моделі по X (частка видимої ширини від центру): з протилежного від картки боку; телефон — по центру
 	const X_OFF = 0.2;
 	const poseX = i => DESK ? (SIDE[i] === 'l' ? X_OFF : -X_OFF) : 0;
+	// поза кроку разом із зсувом по X; snap — поточна базова поза (без дихання/курсора), з неї стартує перехід «одразу на перший крок»
+	const PX = cards.map((_, i) => ({ ...pose(i), x: poseX(i) }));
+	const snap = { ...PX[0] };
 
 	// ── прогрес закріплення
 	let start = 0, end = 1;
@@ -118,8 +121,8 @@
 			if (!w || !h) return;
 			r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
 			visH = 2 * DIST * Math.tan(FOV * RAD / 2); visW = visH * cam.aspect;
-			// висота моделі: ПК ~62 % сцени, телефон ~42 % (картка знизу)
-			baseScale = (DESK ? 0.62 : 0.42) * visH / 2.05;
+			// висота моделі: ПК ~74 % сцени, телефон ~52 % (картка знизу)
+			baseScale = (DESK ? 0.74 : 0.52) * visH / 2.05;
 		};
 		new ResizeObserver(resize).observe(canvas); resize();
 
@@ -351,13 +354,14 @@
 		sticky.addEventListener('pointercancel', e => up(e, true));
 		interact.off = () => { holding = false; latch = 0; setOn(false); drag.on = false; };
 
-		// ── кадр сцени: i0/k — сегмент між позами й частка переходу (0..1), moving — чи йде перехід
+		// ── кадр сцени: A/B — пози (PX або snap), k — частка переходу (0..1), moving — чи йде перехід
 		let en = 0, burst = 0, burstPow = 1, nextBurst = 1.2, lastCard = -1, t = 0;
-		S = (i0, k, cardIdx, moving, dt) => {
+		S = (A, B, k, cardIdx, moving, dt) => {
 			t += dt;
 			en = Math.min(1, en + dt / 1.3);
 			const e = 1 - Math.pow(1 - en, 3);
-			const i1 = Math.min(N - 1, i0 + 1), A = pose(i0), B = pose(i1);
+			const cy = lerp(A.yaw, B.yaw, k), cp = lerp(A.pitch, B.pitch, k), cr = lerp(A.roll, B.roll, k), cs = lerp(A.s, B.s, k), ca = lerp(A.arc, B.arc, k), cx = lerp(A.x, B.x, k);
+			snap.yaw = cy; snap.pitch = cp; snap.roll = cr; snap.s = cs; snap.arc = ca; snap.x = cx;
 			const arcK = Math.sin(Math.PI * k);
 			ptr.x += (ptr.tx - ptr.x) * damp(7, dt); ptr.y += (ptr.ty - ptr.y) * damp(7, dt);
 
@@ -380,16 +384,16 @@
 			const sh = on ? 1 : 0;
 
 			// поза + курсор + «дихання» (періоди різні, щоб не було маятника) + драг + дрож під час розряду
-			const yaw = lerp(A.yaw, B.yaw, k) + ptr.x * 4 + Math.sin(t * 2 * Math.PI / 6.2) * 2.2 + U.yaw + sh * (Math.random() - 0.5) * 1.2;
-			const pitch = lerp(A.pitch, B.pitch, k) + ptr.y * 3 + Math.cos(t * 2 * Math.PI / 4.6) * 0.9 + U.pitch + sh * (Math.random() - 0.5) * 0.8 - kick * 3;
-			const roll = lerp(A.roll, B.roll, k) + Math.sin(t * 2 * Math.PI / 5.3) * 0.8;
+			const yaw = cy + ptr.x * 4 + Math.sin(t * 2 * Math.PI / 6.2) * 2.2 + U.yaw + sh * (Math.random() - 0.5) * 1.2;
+			const pitch = cp + ptr.y * 3 + Math.cos(t * 2 * Math.PI / 4.6) * 0.9 + U.pitch + sh * (Math.random() - 0.5) * 0.8 - kick * 3;
+			const roll = cr + Math.sin(t * 2 * Math.PI / 5.3) * 0.8;
 			pivot.rotation.set(pitch * RAD, yaw * RAD, roll * RAD);
 			// позиція: дуга — на переході модель відходить углиб і трохи піднімається, а не ріже екран по прямій
-			const x = lerp(poseX(i0), poseX(i1), k) * visW + ptr.x * 0.03;
+			const x = cx * visW + ptr.x * 0.03;
 			const yBase = DESK ? -0.02 * visH : 0.19 * visH;
 			const y = yBase + arcK * 0.06 * visH * (DESK ? 1 : 0.4) + Math.sin(t * 2 * Math.PI / 3.7) * 0.012 * visH - ptr.y * 0.02 - (1 - e) * 0.08 * visH;
 			const z = -arcK * (DESK ? 1.6 : 0.8) - kick * 0.12;
-			const sc = baseScale * lerp(A.s, B.s, k);
+			const sc = baseScale * cs;
 			const jit = sh * 0.004 * visH;
 			pivot.position.set(x + (Math.random() - 0.5) * jit, y + (Math.random() - 0.5) * jit, z);
 			pivot.scale.setScalar(sc * (0.86 + 0.14 * e));
@@ -430,7 +434,7 @@
 			// розряд: на приході на новий крок — одразу, далі сплесками раз на 2–3 с; на переході приглушений;
 			// поки вмикач натиснуто — безперервно
 			if (on) { burst = Math.max(burst, 0.06); burstPow = 1.5; }
-			const level = lerp(A.arc, B.arc, k) * (moving ? 0.6 : 1);
+			const level = ca * (moving ? 0.6 : 1);
 			if (cardIdx !== lastCard) { if (lastCard >= 0) { burst = 0.42; burstPow = level * 1.2; } lastCard = cardIdx; }
 			nextBurst -= dt;
 			if (nextBurst <= 0 && !burst) { burst = 0.28 + 0.12 * level; burstPow = level; nextBurst = 2 + Math.random(); }
@@ -475,7 +479,18 @@
 	})().catch(e => { console.error(e); host.classList.add('is-fail'); });
 
 	// ── кадр сторінки
+	// Скрол угору: жодного перебору кроків — одразу перша картка, модель одним плавним переходом іде з поточної пози в першу.
+	// hold — показ тримається на першому кроці, поки йде прокрутка вгору; якщо посеред зони знову вниз — кроки
+	// розкладаються на залишок зони від точки розвороту (anc), щоб не перескочити одразу на далеку картку.
 	let cur = 0, sp = progress(), last = performance.now(), visible = true, tw = 0;
+	let pPrev = sp, hold = false, anc = -1, revK = 1;
+	const revFrom = { ...PX[0] };
+	const onRev = { fn: () => {} };
+	const toFirst = () => {
+		Object.assign(revFrom, snap); revK = 0;
+		sp = 0; hold = true; anc = -1;
+		onRev.fn();
+	};
 	const setCard = k => {
 		if (k === cur) return;
 		cards[cur].classList.remove('is-cur'); dots[cur] && dots[cur].classList.remove('is-cur');
@@ -484,19 +499,46 @@
 	};
 	const frame = now => {
 		const dt = Math.min(0.05, (now - last) / 1000); last = now;
-		const p = progress();
+		const p = progress(), dp = p - pPrev;
+		pPrev = p;
+		if (dp < -0.0005) {
+			// угору: якщо на екрані не перший крок — одразу на нього
+			if (!hold && (sp > 0.004 || revK < 1)) toFirst();
+			hold = true; anc = -1;
+		} else if (dp > 0.0005 && hold) {
+			// знову вниз: з верху зони — звичайні кроки; з середини — кроки на залишку зони; з низу — тримаємо перший
+			if (p <= 0.001) hold = false;
+			else if (p < 0.65) { hold = false; anc = p; }
+		}
+		if (p <= 0) { hold = false; anc = -1; }
+		if (p >= 1 && anc >= 0) anc = -1;
+		const target = hold ? 0 : anc >= 0 ? clamp((p - anc) / (1 - anc)) : p;
 		// згладження прогресу не залежить від частоти екрана (60/120/144 Гц)
-		sp += (p - sp) * damp(DESK ? 10 : 6, dt);
-		if (Math.abs(p - sp) < 0.0002) sp = p;
+		sp += (target - sp) * damp(DESK ? 10 : 6, dt);
+		if (Math.abs(target - sp) < 0.0002) sp = target;
 		const s = sp * (N - 1), i0 = Math.min(N - 2, Math.floor(s)), u = s - i0;
 		setCard(Math.round(s));
-		if (hint) hint.classList.toggle('is-off', p > 0.02);
-		// ПК: скрол уже йде з easing (крок по часу); телефон — скрол лінійний, тож поза пом'якшується тут
-		if (S) S(i0, DESK ? u : ease(u), cur, (u > 0.02 && u < 0.98) || !!tw, dt);
+		if (hint) hint.classList.toggle('is-off', p > 0.02 && !hold);
+		if (S) {
+			if (revK < 1) {
+				// перехід на перший крок: з поточної пози прямо в першу, без проміжних
+				revK = Math.min(1, revK + dt / 0.75);
+				S(revFrom, PX[0], ease(revK), 0, true, dt);
+			} else {
+				// ПК: скрол уже йде з easing (крок по часу); телефон — скрол лінійний, тож поза пом'якшується тут
+				S(PX[i0], PX[i0 + 1], DESK ? u : ease(u), cur, (u > 0.02 && u < 0.98) || !!tw, dt);
+			}
+		}
 		if (visible && !document.hidden) requestAnimationFrame(frame);
 	};
 	const run = () => { last = performance.now(); requestAnimationFrame(frame); };
-	new IntersectionObserver(es => { const was = visible; visible = es[0].isIntersecting; if (visible && !was) run(); if (!visible) interact.off(); }, { rootMargin: '120px' }).observe(host);
+	// секція пішла з екрана — тихо ставимо перший крок: повернення (згори чи знизу) починається з нього
+	const reset = () => {
+		const p = progress();
+		sp = 0; revK = 1; anc = -1; hold = p > 0; pPrev = p; setCard(0);
+		Object.assign(snap, PX[0]);
+	};
+	new IntersectionObserver(es => { const was = visible; visible = es[0].isIntersecting; if (visible && !was) run(); if (!visible) { interact.off(); reset(); } }, { rootMargin: '120px' }).observe(host);
 	document.addEventListener('visibilitychange', () => { if (document.hidden) interact.off(); else if (visible) run(); });
 	run();
 
@@ -520,6 +562,13 @@
 		};
 		tw = requestAnimationFrame(step);
 	};
+	// угору всередині зони — скрол миттєво на верх зони (сцена закріплена, тож кадр не стрибає), далі звичайний скрол
+	const jumpTop = () => {
+		const y = scrollY;
+		if (y > start + 2 && y <= end + 2) { cancelAnimationFrame(tw); tw = 0; scrollTo({ top: start, behavior: 'instant' }); pPrev = 0; }
+		idx = 0;
+	};
+	onRev.fn = () => { busyUntil = performance.now() + 450; mode = 'eat'; jumpTop(); };
 	const go = (i, now) => {
 		// інерцію жесту, що запустив крок, ковтаємо більшу частину переходу — далі новий жест одразу веде на наступну картку
 		idx = i; acc = 0; stepT = now; busyUntil = now + STEP * 700;
@@ -546,10 +595,10 @@
 			else if ((dir < 0 && idx === 0) || (dir > 0 && idx === LAST)) mode = 'native';
 			else mode = 'step';
 		}
-		// звичайний скрол знизу зайшов у закріплену зону — одразу на останню картку, далі вгору — кроками
+		// звичайний скрол знизу зайшов у закріплену зону — одразу на перший крок і верх зони
 		if (mode === 'native' && below && inZone && d < 0) {
-			e.preventDefault(); cancelAnimationFrame(tw); tw = 0;
-			idx = N - 1; busyUntil = now + 500; scrollTo({ top: at(N - 1), behavior: 'instant' }); mode = 'eat'; below = false;
+			e.preventDefault(); below = false;
+			if (!hold) toFirst(); else { busyUntil = now + 450; mode = 'eat'; jumpTop(); }
 			return;
 		}
 		if (mode === 'native') return;
@@ -558,7 +607,8 @@
 		if (mode !== 'step') return;
 		acc += d;
 		if (Math.abs(acc) < 12) return;
-		go(clamp(idx + (acc > 0 ? 1 : -1), 0, N - 1), now);
+		if (acc < 0) { acc = 0; if (!hold && sp > 0.004) toFirst(); else { busyUntil = now + 450; mode = 'eat'; jumpTop(); } return; }
+		go(clamp(idx + 1, 0, N - 1), now);
 		mode = 'eat';
 	}, { passive: false });
 
@@ -567,7 +617,7 @@
 	addEventListener('scroll', () => {
 		clearTimeout(settle);
 		settle = setTimeout(() => {
-			if (tw || performance.now() < busyUntil) return;
+			if (tw || performance.now() < busyUntil || hold) return;
 			const p = progress();
 			if (p <= 0 || p >= 1) return;
 			const k = nearest();
