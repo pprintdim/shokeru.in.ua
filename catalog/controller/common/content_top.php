@@ -47,7 +47,8 @@ class ControllerCommonContentTop extends Controller {
 
 		// 3D-огляд шокерів (extension/module/shokers3d) живе лише на головній і стає одразу під hero-слайдером
 		// (slideshow); у лейаутах адмінки його нема, тому вставляємо тут
-		$shokers3d = ($route == 'common/home');
+		// 2026-12-15: вимкнено всюди за рішенням власника; щоб повернути — знову ($route == 'common/home')
+		$shokers3d = false;
 
 		foreach ($modules as $module) {
 			$part = explode('.', $module['code']);
