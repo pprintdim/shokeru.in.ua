@@ -1,5 +1,5 @@
 /* «Переваги роботи з нами» (модуль benefits, extension/module/benefits.twig): розряд по скролу — js/adv.js.
-   ПК (≥1024): ліворуч липкі заголовок і великий контурний номер поточного пункту, праворуч пункти на лінії.
+   ПК (≥1024): зверху заголовок, ліворуч липка панель поточного пункту (номер, назва, опис), праворуч назви пунктів на лінії.
    Телефон: усе в одну колонку, лінія з зарядом ліворуч від пунктів. Без JS — усі пункти увімкнені. */
 .adv {
     --adv-lime: #C5FF24;
@@ -10,36 +10,39 @@
     color: #fff;
     font-family: 'Montserrat', sans-serif;
 }
-.adv__inner {
-    display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: 64px;
-    align-items: start;
-}
-.adv__aside {
-    position: sticky;
-    top: 120px;
-}
+/* main теми має overflow:hidden — він вбиває sticky; clip обрізає так само, але sticky не ламає */
+.main:has(.adv) { overflow: clip; }
+.adv__head { max-width: 1112px; }
 .adv__title { margin: 0; }
 .adv__descr {
     margin: 24px 0 0;
-    max-width: 520px;
-    font-size: 17px;
+    font-size: 18px;
     line-height: 1.6;
     color: rgba(255, 255, 255, .72);
 }
-/* великий номер поточного пункту: контур лайму, зміна — м'який зсув і розчинення */
+.adv__inner {
+    display: grid;
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+    gap: 72px;
+    align-items: start;
+    margin-top: 64px;
+}
+/* ліва панель (ПК): липка; великий номер, назва й опис поточного пункту змінюються за зарядом */
+.adv__aside {
+    position: sticky;
+    top: max(100px, calc(50vh - 220px));
+    min-height: 380px;
+}
 .adv__big {
     position: relative;
-    margin-top: 40px;
-    height: clamp(150px, 15vw, 250px);
+    height: clamp(130px, 12vw, 200px);
     pointer-events: none;
 }
 .adv__big-n {
     position: absolute;
     left: -.04em;
     top: 0;
-    font-size: clamp(150px, 15vw, 250px);
+    font-size: clamp(130px, 12vw, 200px);
     font-weight: 800;
     line-height: 1;
     letter-spacing: -.04em;
@@ -49,10 +52,36 @@
     translate: 0 24px;
     transition: opacity .5s var(--adv-ease), translate .6s var(--adv-ease);
 }
-.adv__big-n.is-cur { opacity: 1; translate: 0 0; }
-.adv__big-n.is-up { translate: 0 -24px; }
+.adv__big-n.is-cur, .adv__card.is-cur { opacity: 1; translate: 0 0; }
+.adv__big-n.is-up, .adv__card.is-up { translate: 0 -24px; }
+.adv__cards { display: grid; margin-top: 24px; }
+.adv__card {
+    grid-area: 1 / 1;
+    opacity: 0;
+    translate: 0 24px;
+    transition: opacity .45s var(--adv-ease), translate .55s var(--adv-ease), visibility 0s .55s;
+    visibility: hidden;
+}
+.adv__card.is-cur { visibility: visible; transition-delay: .08s, .08s, 0s; }
+.adv__card-title {
+    margin: 0;
+    font-size: clamp(28px, 2.4vw, 40px);
+    font-weight: 700;
+    line-height: 1.12;
+    text-transform: uppercase;
+    color: var(--adv-lime);
+    text-wrap: balance;
+}
+.adv__card-descr {
+    margin: 18px 0 0;
+    max-width: 640px;
+    font-size: 19px;
+    line-height: 1.6;
+    color: rgba(255, 255, 255, .85);
+    text-wrap: pretty;
+}
 .adv__count {
-    margin: 16px 0 0;
+    margin: 28px 0 0;
     font-size: 13px;
     font-weight: 600;
     letter-spacing: .14em;
@@ -65,11 +94,15 @@
 .adv__list { margin: 0; padding: 0; list-style: none; }
 .adv__item {
     position: relative;
-    padding: 30px 0 30px 72px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: max(150px, 22vh);
+    box-sizing: border-box;
+    padding: 24px 0 24px 72px;
     border-bottom: 1px solid rgba(255, 255, 255, .08);
     transition: opacity .5s ease;
 }
-.adv__item:first-child { padding-top: 8px; }
 .adv__item:last-child { border-bottom: 0; }
 .adv__num {
     margin: 0;
@@ -87,7 +120,9 @@
     color: #fff;
     transition: color .4s ease;
 }
+/* ПК: опис читається в лівій панелі, тут — лише назва */
 .adv__item-descr {
+    display: none;
     margin: 12px 0 0;
     max-width: 640px;
     font-size: 16px;
@@ -98,7 +133,7 @@
 .adv__node {
     position: absolute;
     left: 12px;
-    top: 34px;
+    top: calc(50% - 11px);
     width: 22px;
     height: 22px;
     box-sizing: border-box;
@@ -108,7 +143,6 @@
     z-index: 2;
     transition: border-color .35s ease, box-shadow .35s ease;
 }
-.adv__item:first-child .adv__node { top: 12px; }
 .adv__node::before {
     content: "";
     position: absolute;
@@ -131,6 +165,8 @@
 .adv__item.is-lit .adv__node::before { scale: 1; }
 .adv__item.is-hit .adv__node::after { animation: adv-hit .7s ease-out; }
 .adv__item.is-cur .adv__item-title { color: var(--adv-lime); }
+.adv__item.is-cur .adv__item-title { translate: 8px 0; }
+.adv__item-title { transition: color .4s ease, translate .4s var(--adv-ease); }
 @keyframes adv-hit {
     from { opacity: .9; scale: 1; }
     to { opacity: 0; scale: 2.6; }
@@ -198,26 +234,28 @@
 
 @media (max-width: 1279px) {
     .adv { padding: 80px 0; }
-    .adv__inner { gap: 40px; }
+    .adv__inner { gap: 48px; }
     .adv__item-title { font-size: 21px; }
+    .adv__card-descr { font-size: 17px; }
 }
 @media (max-width: 1023px) {
     .adv { padding: 56px 0 64px; }
-    .adv__inner { grid-template-columns: 1fr; gap: 32px; }
-    .adv__aside { position: static; }
+    .adv__inner { grid-template-columns: 1fr; gap: 0; margin-top: 32px; }
+    .adv__aside { display: none; }
     .adv__descr { font-size: 16px; margin-top: 16px; }
-    .adv__big, .adv__count { display: none; }
-    .adv__item { padding: 22px 0 22px 52px; }
+    .adv__item { display: block; min-height: 0; padding: 22px 0 22px 52px; }
     .adv__item:first-child { padding-top: 4px; }
     .adv__node { left: 4px; top: 26px; width: 20px; height: 20px; }
     .adv__item:first-child .adv__node { top: 8px; }
+    .adv__item-descr { display: block; }
+    .adv__item.is-cur .adv__item-title { translate: none; }
     .adv__rail { left: 13px; }
     .adv__num { font-size: 12px; }
     .adv__item-title { font-size: 18px; }
     .adv__item-descr { font-size: 15px; margin-top: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .adv__big-n, .adv__item, .adv__node, .adv__node::before { transition: none; }
+    .adv__big-n, .adv__card, .adv__item, .adv__item-title, .adv__node, .adv__node::before { transition: none; }
     .adv__bolt { animation: none; }
     .adv__item.is-hit .adv__node::after { animation: none; }
 }

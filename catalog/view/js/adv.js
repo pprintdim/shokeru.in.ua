@@ -13,6 +13,7 @@
 	var spark = root.querySelector('[data-adv-spark]');
 	var items = Array.prototype.slice.call(root.querySelectorAll('[data-adv-item]'));
 	var bigs = Array.prototype.slice.call(root.querySelectorAll('[data-adv-big]'));
+	var cards = Array.prototype.slice.call(root.querySelectorAll('[data-adv-card]'));
 	var curEl = root.querySelector('[data-adv-cur]');
 
 	if (!track || !rail || items.length < 2) return;
@@ -63,14 +64,17 @@
 		if (prev >= 0) items[prev].classList.remove('is-cur');
 		if (k >= 0) items[k].classList.add('is-cur');
 
-		// великий номер: новий заходить знизу (вперед) або згори (назад), старий іде в протилежний бік
+		// ліва панель (номер, назва, опис): новий пункт заходить знизу (вперед) або згори (назад), старий іде в протилежний бік
 		var bk = Math.max(0, k), bp = Math.max(0, prev);
 
-		if (bigs.length && bk !== bp) {
-			bigs[bp].classList.remove('is-cur');
-			bigs[bp].classList.toggle('is-up', bk > bp);
-			bigs[bk].classList.remove('is-up');
-			bigs[bk].classList.add('is-cur');
+		if (bk !== bp) {
+			[bigs, cards].forEach(function (list) {
+				if (!list[bk] || !list[bp]) return;
+				list[bp].classList.remove('is-cur');
+				list[bp].classList.toggle('is-up', bk > bp);
+				list[bk].classList.remove('is-up');
+				list[bk].classList.add('is-cur');
+			});
 		}
 
 		if (curEl) curEl.textContent = (bk < 9 ? '0' : '') + (bk + 1);
