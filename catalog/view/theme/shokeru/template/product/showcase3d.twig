@@ -1,7 +1,5 @@
 {{ header }}
-{# 3D-вітрина (тест, noindex): карусель з 4 шокерів. Ролі (center/left/right/back) і колір фону міняє js/showcase3d.js,
-   усе перетікає за 650 мс. Стилі — css/showcase3d.css (префікс sc3d-). Дані моделі — у data-* кожного .sc3d-item. #}
-<link rel="stylesheet" href="{{ style }}">
+{# Тестова сторінка (noindex): скрол-херо з 3D-моделлю, 3D-карусель (extension/module/sc3d), секція категорій (html_repeater). #}
 
 {% if skh %}
 {# Скрол-хедер (тест): 3D-модель шокера (three.js, GLB), секція закріплена; 4 картки по черзі праворуч/ліворуч,
@@ -52,21 +50,8 @@
 <script src="{{ skh.script }}" defer></script>
 {% endif %}
 
-{% if items %}
-<section class="sc3d" data-sc3d style="--sc3d-bg: {{ items[0].bg }}; --sc3d-panel: {{ items[0].panel }}" aria-roledescription="carousel" aria-label="{{ heading_title }}">
-  <div class="sc3d__stage">
-    <div class="sc3d__grain" aria-hidden="true"></div>
-    <div class="sc3d__panel" aria-hidden="true"></div>
+{{ sc3d_html }}
 
-    <p class="sc3d__ghost" aria-hidden="true">{{ text_ghost }}</p>
-
-    <h2 class="title sc3d__title">{{ text_title }}<span>{{ text_title_accent }}</span></h2>
-
-    <div class="sc3d__orbit" aria-hidden="true"></div>
-    <div class="sc3d__items">
-      {% for item in items %}
-      <div class="sc3d-item{{ item.photo ? ' sc3d-item--photo' }}" data-sc3d-item data-bg="{{ item.bg }}" data-panel="{{ item.panel }}" data-name="{{ item.name|e('html_attr') }}" data-lead="{{ item.lead|e('html_attr') }}" data-price="{{ item.price|e('html_attr') }}" data-href="{{ item.href }}" data-id="{{ item.id }}" data-min="{{ item.min }}" aria-hidden="{{ loop.first ? 'false' : 'true' }}">
-        <img src="{{ item.src }}" alt="{{ item.name|e('html_attr') }}" width="{{ item.photo ? 1000 : 1080 }}" height="{{ item.photo ? 1000 : 1800 }}" draggable="false" decoding="async"{% if not loop.first %} loading="eager" fetchpriority="low"{% endif %}>
       </div>
       {% endfor %}
     </div>
@@ -100,5 +85,4 @@
 {% endif %}
 
 {{ cats_html }}
-{% if items %}<script src="{{ script }}" defer></script>{% endif %}
 {{ footer }}

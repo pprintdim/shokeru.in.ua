@@ -13,72 +13,10 @@ class ControllerProductShowcase3d extends Controller {
 		$this->response->addHeader('X-Robots-Tag: noindex, nofollow');
 		$this->document->setTitle($this->language->get('heading_title'));
 
-		$theme = 'catalog/view/theme/shokeru/';
-		$v = function ($f) { return $f . '?v=' . (int)@filemtime(DIR_ROOT . $f); };
-
-		// ключ → товар, картинка і пара кольорів (фон, лаймова підкладка). 3D — рендери GLB (media/3d/show/*.webp),
-		// photo — вирізані фото товарів без фону (materials/images-cutout → photo-<id>.webp)
-		$g = '#202222';
-		$items = array(
-			'osa'     => array('product_id' => 69,  'img' => 'osa-928.webp',   'bg' => $g,        'panel' => 'rgba(197, 255, 36, .26)'),
-			'p38'     => array('product_id' => 38,  'img' => 'photo-38.webp',  'bg' => '#1F2223', 'panel' => 'rgba(197, 255, 36, .2)', 'photo' => true),
-			'hyx10'   => array('product_id' => 162, 'img' => 'hy-x10.webp',    'bg' => '#1E2222', 'panel' => 'rgba(197, 255, 36, .2)'),
-			'p124'    => array('product_id' => 124, 'img' => 'photo-124.webp', 'bg' => '#222220', 'panel' => 'rgba(197, 255, 36, .22)', 'photo' => true),
-			'phazzer' => array('product_id' => 157, 'img' => 'phazzer.webp',   'bg' => '#222224', 'panel' => 'rgba(197, 255, 36, .24)'),
-			'p50'     => array('product_id' => 50,  'img' => 'photo-50.webp',  'bg' => $g,        'panel' => 'rgba(197, 255, 36, .22)', 'photo' => true),
-			'osa800'  => array('product_id' => 62,  'img' => 'osa-800.webp',   'bg' => '#1F2124', 'panel' => 'rgba(197, 255, 36, .18)'),
-			'p127'    => array('product_id' => 127, 'img' => 'photo-127.webp', 'bg' => '#222220', 'panel' => 'rgba(197, 255, 36, .24)', 'photo' => true),
-			'p32'     => array('product_id' => 32,  'img' => 'photo-32.webp',  'bg' => '#1E2222', 'panel' => 'rgba(197, 255, 36, .2)', 'photo' => true),
-			'p46'     => array('product_id' => 46,  'img' => 'photo-46.webp',  'bg' => '#1F2124', 'panel' => 'rgba(197, 255, 36, .22)', 'photo' => true),
-			'p30'     => array('product_id' => 30,  'img' => 'photo-30.webp',  'bg' => $g,        'panel' => 'rgba(197, 255, 36, .2)', 'photo' => true),
-			'p150'    => array('product_id' => 150, 'img' => 'photo-150.webp', 'bg' => '#222224', 'panel' => 'rgba(197, 255, 36, .24)', 'photo' => true)
-		);
-
-		$data['items'] = array();
-
-		foreach ($items as $key => $item) {
-			$product = $this->model_catalog_product->getProduct($item['product_id']);
-			$file = $theme . 'media/3d/show/' . $item['img'];
-
-			if (!$product || !is_file(DIR_ROOT . $file)) {
-				continue;
-			}
-
-			$price = $this->currency->format($this->tax->calculate($product['special'] ? $product['special'] : $product['price'], $product['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']);
-
-			// короткий опис: свій рядок у мовному файлі, інакше початок опису товару (meta description — запасний)
-			$lead = $this->language->get($key . '_lead');
-
-			if ($lead === $key . '_lead') {
-				$lead = html_entity_decode($product['description'] ? $product['description'] : $product['meta_description'], ENT_QUOTES, 'UTF-8');
-				$lead = trim(strip_tags(preg_replace('#<h[1-6][^>]*>.*?</h[1-6]>#isu', ' ', $lead))); // підзаголовки опису («Коротко про модель») не тягнемо
-				$lead = preg_replace('/\s+/u', ' ', $lead);
-
-				if (utf8_strlen($lead) > 140) {
-					$lead = rtrim(utf8_substr($lead, 0, 137), " ,.;:-") . '…';
-				}
-			}
-
-			$data['items'][] = array(
-				'src'   => $v($file),
-				'photo' => !empty($item['photo']),
-				'bg'    => $item['bg'],
-				'panel' => $item['panel'],
-				'name'  => $product['name'],
-				'lead'  => $lead,
-				'price' => $price,
-				'href'  => $this->url->link('product/product', 'product_id=' . $item['product_id']),
-				'id'    => (int)$item['product_id'],
-				'min'   => max(1, (int)$product['minimum'])
-			);
-		}
-
-		foreach (array('heading_title', 'text_title', 'text_title_accent', 'text_ghost', 'text_more', 'text_prev', 'text_next', 'button_cart', 'text_cart_add', 'text_cart_added') as $key) {
-			$data[$key] = $this->language->get($key);
-		}
-
-		$data['style'] = $v('catalog/view/css/showcase3d.css');
-		$data['script'] = $v('catalog/view/js/showcase3d.js');
+		// 3D-карусель — той самий блок, що на головній замість «Хітів», але зі своїм набором товарів
+		$this->load->model('extension/module/sc3d');
+		$data['sc3d_html'] = $this->model_extension_module_sc3d->render($this->model_extension_module_sc3d->demoIds());
+		$data['heading_title'] = $this->language->get('heading_title');
 
 		// секція категорій — той самий модуль html_repeater #36, що й на головній (до header: він додає scc.css/scc.js у <head>)
 		$data['cats_html'] = $this->load->controller('extension/module/html_repeater', array('module_id' => 36));

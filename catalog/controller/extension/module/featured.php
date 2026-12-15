@@ -1,6 +1,19 @@
 <?php
 class ControllerExtensionModuleFeatured extends Controller {
 	public function index($setting) {
+		// головна: «Хіти» — 3D-карусель «Обери свій захист» (model/extension/module/sc3d) з тих самих товарів, що обрані в модулі;
+		// на інших сторінках — звичайний слайдер карток
+		$route = isset($this->request->get['route']) ? (string)$this->request->get['route'] : 'common/home';
+
+		if ($route === 'common/home' && !empty($setting['product'])) {
+			$this->load->model('extension/module/sc3d');
+			$html = $this->model_extension_module_sc3d->render(!empty($setting['limit']) ? array_slice($setting['product'], 0, (int)$setting['limit']) : $setting['product']);
+
+			if ($html) {
+				return $html;
+			}
+		}
+
 		$this->load->language('extension/module/featured');
 
 		$this->load->model('catalog/product');
