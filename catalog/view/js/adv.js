@@ -119,9 +119,9 @@
 
 		var t = target(), d = t - v;
 
-		v += d * (1 - Math.exp(-8 * dt));
+		v += d * (1 - Math.exp(-4.5 * dt));
 
-		if (Math.abs(d) > 0.6) movedAt = now;
+		if (Math.abs(d) > 0.3) movedAt = now;
 		else v = t;
 
 		draw();
