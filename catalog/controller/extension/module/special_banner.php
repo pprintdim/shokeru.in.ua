@@ -80,9 +80,10 @@ class ControllerExtensionModuleSpecialBanner extends Controller {
         }
 
         $data['ghost']   = $ghost === '' ? array() : preg_split('~~u', $ghost, -1, PREG_SPLIT_NO_EMPTY);
-        $data['label']   = $this->language->get('text_label');
-        $data['cta']     = $this->language->get('text_cta');
-        $data['cta_href'] = $this->url->link('product/special');
+        // банер зі знижкою — чип «Акція» і кнопка на знижки; інші банери репітера (гарантія, оригінал…) — кнопка в каталог
+        $data['label']    = $ghost !== '' ? $this->language->get('text_label') : '';
+        $data['cta']      = $this->language->get($ghost !== '' ? 'text_cta' : 'text_cta_catalog');
+        $data['cta_href'] = $this->url->link($ghost !== '' ? 'product/special' : 'product/shop');
         // ролик під категорію: media/promo/cat-<id>.{mp4,-m.mp4,webp}; нема — загальний sale.* (каталог, акції, решта сторінок)
         if ($category_id === null && !empty($this->request->get['path'])) {
             $parts = explode('_', (string)$this->request->get['path']);
