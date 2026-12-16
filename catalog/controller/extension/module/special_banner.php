@@ -54,15 +54,12 @@ class ControllerExtensionModuleSpecialBanner extends Controller {
             ? 'image/' . $image
             : 'image/placeholder.png';
 
-        if (!empty($setting['promo'])) {
-            return $this->promo($data, isset($setting['category_id']) ? (int)$setting['category_id'] : null);
-        }
-
-        return $this->load->view('extension/module/special_banner', $data);
+        // з 2026-12-16 на сайті — темний промо-варіант; старий білий шаблон (extension/module/special_banner) лишився для відкату
+        return $this->promo($data, !empty($setting['category_id']) ? (int)$setting['category_id'] : null);
     }
 
-    // Темний промо-варіант (поки лише тестова product/showcase3d): фон як на головній, праворуч ролик (або фото банера),
-    // велика контурна знижка «-40%» спливає по знаках, надзаголовок і кнопка на сторінку знижок. Сайт рендерить старий вигляд.
+    // Темний промо-варіант: фон як на головній, праворуч ролик (або фото банера),
+    // велика контурна знижка «-40%» спливає по знаках, надзаголовок і кнопка на сторінку знижок.
     private function promo($data, $category_id = null) {
         $this->load->language('extension/module/special_banner');
 
