@@ -5,7 +5,7 @@
   <div class="scc__stage">
     <div class="scc__glow" aria-hidden="true"></div>
     <div class="scc__ghosts" aria-hidden="true">
-      {% for c in cats %}<p class="scc__ghost{{ loop.first ? ' is-active' }}" data-scc-ghost>{{ '%02d'|format(loop.index) }}</p>{% endfor %}
+      {% for c in cats %}<p class="scc__ghost{{ loop.first ? ' is-active' }}" data-scc-ghost>{% for ch in ('%02d'|format(loop.index))|split('') %}<span style="--i: {{ loop.index0 }}">{{ ch }}</span>{% endfor %}</p>{% endfor %}
     </div>
 
     <div class="scc__tabs" role="tablist">

@@ -64,8 +64,15 @@ function sccTrackpad(el, step, skip) {
 	var visible = false;
 
 	if ('IntersectionObserver' in window) {
-		new IntersectionObserver(function (entries) { visible = entries[0].intersectionRatio > .5; }, { threshold: [0, .5, 1] }).observe(root);
-	}
+		// is-in — для спливання контурної цифри (як «3D SHOCK»): на 30 % секції на екрані, знімається, коли вона пішла з екрана повністю
+		new IntersectionObserver(function (entries) {
+			var r = entries[0].intersectionRatio;
+
+			visible = r > .5;
+			if (r >= .3) root.classList.add('is-in');
+			else if (!entries[0].isIntersecting) root.classList.remove('is-in');
+		}, { threshold: [0, .3, .5, 1] }).observe(root);
+	} else root.classList.add('is-in');
 
 	document.addEventListener('keydown', function (e) {
 		if (!visible || e.defaultPrevented || /input|textarea|select/i.test((e.target && e.target.tagName) || '')) return;
