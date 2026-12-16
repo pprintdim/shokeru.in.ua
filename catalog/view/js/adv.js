@@ -147,7 +147,7 @@
 
 	if (window.ResizeObserver) new ResizeObserver(function () { measure(); kick(); }).observe(track);
 
-	// ── ПК (миша/тачпад): один жест колеса = один пункт, лише на першому проходженні секції. Скрол доводиться так, щоб вузол пункту став на рівень заряду;
+	// ── ПК (миша/тачпад): один жест колеса = один пункт, доки кроками не дійшли до останнього (далі до перезавантаження — звичайний скрол). Скрол доводиться так, щоб вузол пункту став на рівень заряду;
 	// інерція жесту ковтається. Вниз з останнього й угору з першого — звичайний скрол сторінки. Телефон — нативний скрол.
 	if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
 
@@ -165,8 +165,8 @@
 	var ease = function (x) { return 0.5 - Math.cos(Math.PI * x) / 2; };
 	var easeOut = function (x) { return 1 - Math.pow(1 - x, 3); };
 	var tw = 0, idx = 0, busyUntil = 0, lastT = 0, lastMag = 0, acc = 0, mode = 'native', stepT = 0, out = 0;
-	// кроки — лише на першому проходженні секції: щойно людина вийшла із зони після кроків, до перезавантаження скрол звичайний
-	var engaged = false, done = false;
+	// кроки — лише до першого доходу до останнього пункту: дійшли кроками донизу — до перезавантаження скрол звичайний
+	var done = false;
 	var tween = function (y, dur) {
 		var fn = tw ? easeOut : ease, y0s = window.scrollY, t0 = performance.now();
 
@@ -182,7 +182,7 @@
 		tw = requestAnimationFrame(stepF);
 	};
 	var go = function (i, now) {
-		idx = i; acc = 0; stepT = now; busyUntil = now + 650; engaged = true;
+		idx = i; acc = 0; stepT = now; busyUntil = now + 650;
 		tween(yOf(i), 0.75);
 	};
 	// зона кроків: лінія заряду між першим і останнім вузлом (з невеликим запасом)
@@ -193,7 +193,10 @@
 	};
 
 	window.addEventListener('wheel', function (e) {
-		if (done || e.ctrlKey || !desk()) return;
+		if (e.ctrlKey || !desk()) return;
+
+		// останній пункт уже досягнуто: інерцію жесту, що туди привів, ще ковтаємо, далі — звичайний скрол
+		if (done) { if (performance.now() < busyUntil) e.preventDefault(); return; }
 
 		var now = performance.now(), d = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY, mag = Math.abs(d);
 
@@ -207,7 +210,7 @@
 		var dir = d > 0 ? 1 : -1, LAST = nodeY.length - 1, inZone = zone();
 
 		// поза зоною — звичайний скрол
-		if (!inZone) { mode = 'native'; out = 0; if (engaged && !tw) done = true; return; }
+		if (!inZone) { mode = 'native'; out = 0; return; }
 
 		if (startG) {
 			if (now >= busyUntil && !tw) idx = nearest();
@@ -234,8 +237,11 @@
 
 		if (Math.abs(acc) < 12) return;
 
-		go(Math.min(LAST, Math.max(0, idx + (acc > 0 ? 1 : -1))), now);
+		var to = Math.min(LAST, Math.max(0, idx + (acc > 0 ? 1 : -1)));
+
+		go(to, now);
 		mode = 'eat';
+		if (to === LAST && acc > 0) done = true;
 	}, { passive: false });
 
 	// смуга прокрутки / клавіатура — нативно; зупинились між пунктами — м'яка доводка до найближчого
