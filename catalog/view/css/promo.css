@@ -124,7 +124,7 @@
         -webkit-mask-image: none;
         mask-image: none;
     }
-    .promo__media::after { background: linear-gradient(rgba(32, 34, 34, 0) 55%, #202222); }
+    .promo__media::after { background: linear-gradient(rgba(32, 34, 34, 0) 40%, rgba(32, 34, 34, .6) 75%, #202222 98%); }
     .promo__ghost { left: -8px; bottom: auto; top: calc(min(100vw, 480px) * .62 - .62em); font-size: 120px; -webkit-text-stroke-width: 1.5px; }
     .promo__content { max-width: none; padding: 0 0 48px; margin-top: -24px; }
     .promo__label { margin-bottom: 16px; }
