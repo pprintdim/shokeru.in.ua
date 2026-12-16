@@ -1,12 +1,12 @@
 <?php
 /**
- * shokeru theme: "Buy in one click" (port of the hydrophob.ua quick order, without oc_order).
+ * shokeru theme: "Buy in one click" (port of the hydrophob.ua quick order; creates a real order in oc_order).
  *
  * index() — the popup markup, rendered once per page from common/header ({{ quick_order }}).
  *           A logged-in customer gets the name / phone from the profile prefilled.
  * order() — JSON: validates product_id / name / phone (+ optional quantity), throttles
  *           repeated sends in the session (30 s) and e-mails the manager with the stock
- *           Mail (config_mail_engine = brevo). No order is created: the manager calls back.
+ *           Mail (config_mail_engine = brevo). Then creates an order via model ncg/quick_order (payment_code = one_click, no address/shipping): the manager calls back and fills them in.
  *
  * Response contract (shared with common/user_popup and the checkout): {success, message}
  * or {error: "<first message>", errors: {"<field>": "<message>"}}.
@@ -96,6 +96,15 @@ class ControllerCommonQuickOrder extends Controller {
 				$this->mailManager($product_info, $quantity, $name, $phone);
 
 				$this->session->data['quick_order_sent'] = time();
+
+				$this->load->model('ncg/quick_order');
+				$quick_order_id = $this->model_ncg_quick_order->create(array(
+					'product_id' => (int)$product_id, 'quantity' => $quantity, 'name' => $name, 'telephone' => $phone,
+					'email' => '', 'comment' => '', 'option_name' => '', 'price' => null,
+				));
+
+				$this->load->model('ncg/traffic');
+				$this->model_ncg_traffic->event('quick', array('p' => (int)$product_id, 'o' => (int)$quick_order_id));
 
 				$json['success'] = true;
 				$json['message'] = $this->language->get('text_success');

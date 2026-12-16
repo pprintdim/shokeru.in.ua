@@ -69,6 +69,10 @@ class ControllerSaleOrder extends Controller {
 			$url .= '&filter_date_modified=' . $this->request->get['filter_date_modified'];
 		}
 
+		if (isset($this->request->get['filter_payment_code'])) {
+			$url .= '&filter_payment_code=' . urlencode($this->request->get['filter_payment_code']);
+		}
+
 		if (isset($this->request->get['sort'])) {
 			$url .= '&sort=' . $this->request->get['sort'];
 		}
@@ -127,6 +131,12 @@ class ControllerSaleOrder extends Controller {
 			$filter_date_modified = '';
 		}
 
+		if (isset($this->request->get['filter_payment_code'])) {
+			$filter_payment_code = preg_replace('/[^a-z0-9_.]/i', '', (string)$this->request->get['filter_payment_code']);
+		} else {
+			$filter_payment_code = '';
+		}
+
 		if (isset($this->request->get['sort'])) {
 			$sort = $this->request->get['sort'];
 		} else {
@@ -175,6 +185,10 @@ class ControllerSaleOrder extends Controller {
 			$url .= '&filter_date_modified=' . $this->request->get['filter_date_modified'];
 		}
 
+		if (isset($this->request->get['filter_payment_code'])) {
+			$url .= '&filter_payment_code=' . urlencode($this->request->get['filter_payment_code']);
+		}
+
 		if (isset($this->request->get['sort'])) {
 			$url .= '&sort=' . $this->request->get['sort'];
 		}
@@ -214,6 +228,7 @@ class ControllerSaleOrder extends Controller {
 			'filter_total'           => $filter_total,
 			'filter_date_added'      => $filter_date_added,
 			'filter_date_modified'   => $filter_date_modified,
+			'filter_payment_code'    => $filter_payment_code,
 			'sort'                   => $sort,
 			'order'                  => $order,
 			'start'                  => ($page - 1) * $this->config->get('config_limit_admin'),
@@ -233,6 +248,7 @@ class ControllerSaleOrder extends Controller {
 				'date_added'    => date($this->language->get('date_format_short'), strtotime($result['date_added'])),
 				'date_modified' => date($this->language->get('date_format_short'), strtotime($result['date_modified'])),
 				'shipping_code' => $result['shipping_code'],
+				'payment_code'  => $result['payment_code'],
 				'view'          => $this->url->link('sale/order/info', 'user_token=' . $this->session->data['user_token'] . '&order_id=' . $result['order_id'] . $url, true),
 				'edit'          => $this->url->link('sale/order/edit', 'user_token=' . $this->session->data['user_token'] . '&order_id=' . $result['order_id'] . $url, true)
 			);
@@ -290,6 +306,10 @@ class ControllerSaleOrder extends Controller {
 			$url .= '&filter_date_modified=' . $this->request->get['filter_date_modified'];
 		}
 
+		if (isset($this->request->get['filter_payment_code'])) {
+			$url .= '&filter_payment_code=' . urlencode($this->request->get['filter_payment_code']);
+		}
+
 		if ($order == 'ASC') {
 			$url .= '&order=DESC';
 		} else {
@@ -337,6 +357,10 @@ class ControllerSaleOrder extends Controller {
 			$url .= '&filter_date_modified=' . $this->request->get['filter_date_modified'];
 		}
 
+		if (isset($this->request->get['filter_payment_code'])) {
+			$url .= '&filter_payment_code=' . urlencode($this->request->get['filter_payment_code']);
+		}
+
 		if (isset($this->request->get['sort'])) {
 			$url .= '&sort=' . $this->request->get['sort'];
 		}
@@ -362,6 +386,7 @@ class ControllerSaleOrder extends Controller {
 		$data['filter_total'] = $filter_total;
 		$data['filter_date_added'] = $filter_date_added;
 		$data['filter_date_modified'] = $filter_date_modified;
+		$data['filter_payment_code'] = $filter_payment_code;
 
 		$data['sort'] = $sort;
 		$data['order'] = $order;
@@ -432,6 +457,10 @@ class ControllerSaleOrder extends Controller {
 
 		if (isset($this->request->get['filter_date_modified'])) {
 			$url .= '&filter_date_modified=' . $this->request->get['filter_date_modified'];
+		}
+
+		if (isset($this->request->get['filter_payment_code'])) {
+			$url .= '&filter_payment_code=' . urlencode($this->request->get['filter_payment_code']);
 		}
 
 		if (isset($this->request->get['sort'])) {
@@ -783,6 +812,10 @@ class ControllerSaleOrder extends Controller {
 				$url .= '&filter_date_modified=' . $this->request->get['filter_date_modified'];
 			}
 
+			if (isset($this->request->get['filter_payment_code'])) {
+				$url .= '&filter_payment_code=' . urlencode($this->request->get['filter_payment_code']);
+			}
+
 			if (isset($this->request->get['sort'])) {
 				$url .= '&sort=' . $this->request->get['sort'];
 			}
@@ -857,6 +890,7 @@ class ControllerSaleOrder extends Controller {
 
 			$data['shipping_method'] = $order_info['shipping_method'];
 			$data['payment_method'] = $order_info['payment_method'];
+			$data['payment_code'] = $order_info['payment_code'];
 
 			// Payment Address
 			if ($order_info['payment_address_format']) {

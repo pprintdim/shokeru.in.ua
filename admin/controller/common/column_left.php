@@ -288,6 +288,12 @@ class ControllerCommonColumnLeft extends Controller {
 					'href'     => $this->url->link('sale/order', 'user_token=' . $this->session->data['user_token'], true),
 					'children' => array()
 				);
+
+				$sale[] = array(
+					'name'	   => $this->language->get('text_one_click'),
+					'href'     => $this->url->link('sale/order', 'user_token=' . $this->session->data['user_token'] . '&filter_payment_code=one_click', true),
+					'children' => array()
+				);
 			}
 
 			if ($this->user->hasPermission('access', 'sale/recurring')) {

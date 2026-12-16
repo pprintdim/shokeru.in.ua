@@ -103,6 +103,11 @@ class ControllerExtensionModuleOrderNotify extends Controller {
 		};
 		$shipping = $address('shipping');
 
+		// getOrder() не віддає tracking — там джерело трафіку (ncg/traffic)
+		$this->load->model('ncg/traffic');
+		$tracking_query = $this->db->query("SELECT tracking FROM `" . DB_PREFIX . "order` WHERE order_id = '" . (int)$order_id . "'");
+		$tracking = $tracking_query->num_rows ? (string)$tracking_query->row['tracking'] : '';
+
 		$payload = array(
 			'order_id'        => (int)$order_id,
 			'date_added'      => $order['date_added'],
@@ -123,6 +128,8 @@ class ControllerExtensionModuleOrderNotify extends Controller {
 				'method' => html_entity_decode((string)$order['payment_method'], ENT_QUOTES, 'UTF-8'),
 			),
 			'comment'         => html_entity_decode((string)$order['comment'], ENT_QUOTES, 'UTF-8'),
+			'source'          => $tracking,
+			'source_label'    => $this->model_ncg_traffic->label($tracking),
 			'products'        => $products,
 			'total'           => (float)$order['total'],
 			'currency'        => $order['currency_code'],

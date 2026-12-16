@@ -12,6 +12,9 @@
     </div>
   </div>
   <div class="container-fluid">
+    {% if payment_code == 'one_click' %}
+    <div class="alert alert-warning">{{ text_one_click_notice }}</div>
+    {% endif %}
     <div class="row">
       <div class="col-md-4">
         <div class="panel panel-default">

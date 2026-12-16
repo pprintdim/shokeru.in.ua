@@ -1,6 +1,10 @@
 <?php
 class ControllerCommonHeader extends Controller {
 	public function index() {
+		// облік джерел трафіку (ncg/traffic): cookie джерела + відвідувач у денний лог
+		$this->load->model('ncg/traffic');
+		$this->model_ncg_traffic->capture();
+
 		// GA4 test mode (see isGa4Test): the real tag and analytics extensions are not output at all
 		$ga4_test = $this->isGa4Test();
 

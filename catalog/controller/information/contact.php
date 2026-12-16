@@ -51,6 +51,9 @@ class ControllerInformationContact extends Controller {
 			);
 			$mail->send();
 
+			$this->load->model('ncg/traffic');
+			$this->model_ncg_traffic->event('contact');
+
 			$this->session->data['success'] = $this->language->get('text_success');
 
 			$this->response->redirect($this->url->link('information/contact'));

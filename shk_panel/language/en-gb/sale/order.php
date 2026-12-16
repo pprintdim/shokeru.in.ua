@@ -130,3 +130,10 @@ $_['error_warning']              = 'Warning: Please check the form carefully for
 $_['error_permission']           = 'Warning: You do not have permission to modify orders!';
 $_['error_action']               = 'Warning: Could not complete this action!';
 $_['error_filetype']             = 'Invalid file type!';
+
+// Buy in 1 click
+$_['entry_order_type']           = 'Order Type';
+$_['text_order_type_all']        = 'All';
+$_['text_one_click']             = '⚡ Buy in 1 click';
+$_['text_one_click_badge']       = '⚡ 1 click';
+$_['text_one_click_notice']      = '⚡ Buy in 1 click: the customer left only a name and a phone number. Call back, agree on delivery and payment and add them to the order (Edit).';

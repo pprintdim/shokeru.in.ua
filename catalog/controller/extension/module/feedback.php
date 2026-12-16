@@ -63,6 +63,9 @@ class ControllerExtensionModuleFeedback extends Controller {
                 $mail->setText("Имя: $name\nEmail: $email\nТелефон: $telephone\n\nСообщение:\n$message");
                 $mail->send();
 
+                $this->load->model('ncg/traffic');
+                $this->model_ncg_traffic->event('question');
+
                 $json['success'] = $this->language->get('text_success');
             }
 

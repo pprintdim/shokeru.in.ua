@@ -396,7 +396,16 @@ class ControllerCheckoutConfirm extends Controller {
 
 			$this->load->model('checkout/order');
 
+			// джерело трафіку (ncg/traffic) — у штатне поле tracking; партнерський tracking (affiliate) не перезаписуємо
+			$this->load->model('ncg/traffic');
+
+			if (empty($order_data['tracking'])) {
+				$order_data['tracking'] = $this->model_ncg_traffic->trackingValue();
+			}
+
 			$this->session->data['order_id'] = $this->model_checkout_order->addOrder($order_data);
+
+			$this->model_ncg_traffic->event('order', array('o' => (int)$this->session->data['order_id'], 'sum' => round((float)$order_data['total'], 2)));
 
 			$this->load->model('tool/upload');
 

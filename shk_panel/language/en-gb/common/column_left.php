@@ -77,3 +77,4 @@ $_['text_processing_status']    = 'Orders Processing';
 $_['text_other_status']         = 'Other Statuses';
 
 $_['text_welcome']               = 'Welcome screen';
+$_['text_one_click']               = '⚡ Buy in 1 click';

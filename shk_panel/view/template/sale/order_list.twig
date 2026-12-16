@@ -59,6 +59,13 @@
             </select>
           </div>
           <div class="form-group">
+            <label class="control-label" for="input-payment-code">{{ entry_order_type }}</label>
+            <select name="filter_payment_code" id="input-payment-code" class="form-control">
+              <option value="">{{ text_order_type_all }}</option>
+              <option value="one_click"{% if filter_payment_code == 'one_click' %} selected="selected"{% endif %}>{{ text_one_click }}</option>
+            </select>
+          </div>
+          <div class="form-group">
             <label class="control-label" for="input-total">{{ entry_total }}</label>
             <input type="text" name="filter_total" value="{{ filter_total }}" placeholder="{{ entry_total }}" id="input-total" class="form-control" />
           </div>
@@ -116,7 +123,7 @@
                     <input type="checkbox" name="selected[]" value="{{ order.order_id }}" />
                     {% endif %}
                     <input type="hidden" name="shipping_code[]" value="{{ order.shipping_code }}" /></td>
-                  <td class="text-right">{{ order.order_id }}</td>
+                  <td class="text-right">{% if order.payment_code == 'one_click' %}<span class="label label-warning">{{ text_one_click_badge }}</span> {% endif %}{{ order.order_id }}</td>
                   <td class="text-left">{{ order.customer }}{# ORDER-PREVIEW #}{% if order.ext_products %}<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px">{% for item in order.ext_products %}<a href="{% if item.store_href %}{{ item.store_href }}{% else %}{{ item.href }}{% endif %}" target="_blank" rel="noopener" title="{{ item.name }} &times; {{ item.quantity }}"><img src="{{ item.thumb }}" alt="{{ item.name }}" width="40" height="40" style="width:40px;height:40px;object-fit:contain;background:#fff;border:1px solid #ddd;border-radius:3px"></a>{% endfor %}{% if order.ext_more %}<span style="align-self:center;color:#888;font-size:12px">+{{ order.ext_more }}</span>{% endif %}</div>{% endif %}</td>
                   <td class="text-left">{{ order.order_status }}</td>
                   <td class="text-right">{{ order.total }}</td>
@@ -189,6 +196,12 @@ $('#button-filter').on('click', function() {
 
 	if (filter_date_modified) {
 		url += '&filter_date_modified=' + encodeURIComponent(filter_date_modified);
+	}
+
+	var filter_payment_code = $('select[name=\'filter_payment_code\']').val();
+
+	if (filter_payment_code) {
+		url += '&filter_payment_code=' + encodeURIComponent(filter_payment_code);
 	}
 
 	location = 'index.php?route=sale/order&user_token={{ user_token }}' + url;

@@ -120,3 +120,4 @@ $_['text_processing_status']           = 'Заказов в процессе';
 $_['text_other_status']                = 'Другие заказы';
 
 $_['text_welcome'] = 'Вітальний екран';
+$_['text_one_click'] = '⚡ Купити в 1 клік';
