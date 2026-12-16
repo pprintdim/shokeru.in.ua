@@ -215,9 +215,9 @@
 			else if ((dir < 0 && idx === 0) || (dir > 0 && idx === LAST)) { mode = 'native'; out = dir; }
 			else mode = 'step';
 		} else if (mode === 'native' && out !== dir) {
-			// жест почався поза зоною й заїхав у неї — ловимо на найближчому пункті, далі кроками
+			// жест почався поза зоною й заїхав у неї — ловимо на першому (згори) чи останньому (знизу) пункті, далі кроками
 			e.preventDefault();
-			go(nearest(), now);
+			go(dir > 0 ? 0 : LAST, now);
 			mode = 'eat';
 			return;
 		}
