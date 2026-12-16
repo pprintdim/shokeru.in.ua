@@ -21,7 +21,8 @@
 .scc::before, .scc::after { content: ""; position: absolute; left: 0; right: 0; z-index: 0; height: 18%; pointer-events: none; }
 .scc::before { top: 0; background: linear-gradient(#202222, rgba(32, 34, 34, 0)); }
 .scc::after { bottom: 0; background: linear-gradient(rgba(32, 34, 34, 0), #202222); }
-.scc__stage { position: relative; height: min(100svh, 860px); min-height: 680px; }
+/* мін. висота — щоб мінікарусель (лівий низ) не налазила на заголовок: між ними ≥40px */
+.scc__stage { position: relative; height: min(100svh, 860px); min-height: 830px; }
 .scc__glow {
     position: absolute;
     left: 50%;
@@ -126,7 +127,7 @@
     position: absolute;
     right: var(--gut);
     bottom: 72px;
-    width: min(380px, 28%);
+    width: min(460px, 32%);
     transform: translateY(16px);
     transition: transform .6s var(--scc-ease) .1s;
 }
@@ -141,7 +142,7 @@
 @media (max-width: 1279px) {
     .scc__tabs { left: var(--gut); right: var(--gut); }
     .scc__title { left: var(--gut); }
-    .scc__text { right: var(--gut); width: min(340px, 30%); }
+    .scc__text { right: var(--gut); width: min(400px, 34%); }
     .scc__media, .scc__ghost { left: 50%; }
     .scc__media { height: 38%; }
 }
@@ -269,6 +270,7 @@
 }
 /* невисокий екран ноутбука: менше коло, щоб не налазило на заголовок */
 @media (min-width: 1024px) and (max-height: 820px) {
+    .scc__stage { min-height: 780px; }
     .scc__mini { width: 340px; height: 340px; bottom: 28px; --cx: 170px; --cy: 92px; --rx: 126px; --ry: 50px; --size: 100px; }
 }
 
