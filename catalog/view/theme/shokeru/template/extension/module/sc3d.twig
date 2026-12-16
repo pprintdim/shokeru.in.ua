@@ -7,7 +7,8 @@
     <div class="sc3d__grain" aria-hidden="true"></div>
     <div class="sc3d__panel" aria-hidden="true"></div>
 
-    <p class="sc3d__ghost" aria-hidden="true">{{ text_ghost }}</p>
+    {# «3D SHOCK» по літерах — спливають знизу, коли секція заходить на екран (js/showcase3d.js ставить .is-in) #}
+    <p class="sc3d__ghost" aria-hidden="true">{% for ch in text_ghost|split('') %}<span style="--i: {{ loop.index0 }}">{{ ch == ' ' ? '&nbsp;' : ch }}</span>{% endfor %}</p>
 
     <h2 class="title sc3d__title">{{ text_title }}<span>{{ text_title_accent }}</span></h2>
 

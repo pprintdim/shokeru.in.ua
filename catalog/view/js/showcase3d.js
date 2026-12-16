@@ -5,6 +5,14 @@
 
 	if (!root) return;
 
+	// «3D SHOCK» спливає щоразу, як секція заходить на екран (і ховається, коли вона пішла — щоб наступного разу знову сплив)
+	if ('IntersectionObserver' in window) {
+		new IntersectionObserver(function (e) {
+			if (e[0].isIntersecting && e[0].intersectionRatio >= 0.3) root.classList.add('is-in');
+			else if (!e[0].isIntersecting) root.classList.remove('is-in');
+		}, { threshold: [0, 0.3] }).observe(root);
+	} else root.classList.add('is-in');
+
 	var items = Array.prototype.slice.call(root.querySelectorAll('[data-sc3d-item]'));
 	var count = items.length;
 
