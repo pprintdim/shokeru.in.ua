@@ -147,7 +147,7 @@
 
 	if (window.ResizeObserver) new ResizeObserver(function () { measure(); kick(); }).observe(track);
 
-	// ── ПК (миша/тачпад): один жест колеса = один пункт, доки кроками не дійшли до останнього (далі до перезавантаження — звичайний скрол). Скрол доводиться так, щоб вузол пункту став на рівень заряду;
+	// ── ПК (миша/тачпад): один жест колеса = один пункт, доки кроками не дійшли до останнього (далі до перезавантаження — звичайний скрол; так само, якщо сторінка вже нижче секції — знизу кроків нема). Скрол доводиться так, щоб вузол пункту став на рівень заряду;
 	// інерція жесту ковтається. Вниз з останнього й угору з першого — звичайний скрол сторінки. Телефон — нативний скрол.
 	if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
 
@@ -247,7 +247,16 @@
 	// смуга прокрутки / клавіатура — нативно; зупинились між пунктами — м'яка доводка до найближчого
 	var settle = 0;
 
+	// сторінка вже нижче секції (доскролили будь-як чи браузер відновив позицію) — знизу заходимо звичайним скролом, кроки вимкнені
+	var below = function () {
+		if (!done && window.scrollY > yOf(nodeY.length - 1) + 6) done = true;
+	};
+
+	below();
+	window.addEventListener('load', below, { once: true });
+
 	window.addEventListener('scroll', function () {
+		below();
 		clearTimeout(settle);
 		settle = setTimeout(function () {
 			if (done || !desk() || tw || performance.now() < busyUntil || !zone()) return;
