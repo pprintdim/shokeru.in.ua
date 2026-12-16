@@ -53,4 +53,12 @@
 {{ sc3d_html }}
 
 {{ cats_html }}
+
+{% if promo_html %}
+{# перемикач ролика промо-банера за категорією (лише тест) #}
+<nav id="promo" class="container" style="display: flex; flex-wrap: wrap; gap: 8px; padding-top: 48px; padding-bottom: 16px;">
+  {% for l in promo_links %}<a href="{{ l.href }}" style="padding: 8px 14px; font-size: 14px; border: 1px solid {{ l.active ? '#C5FF24' : 'rgba(255,255,255,.2)' }}; color: {{ l.active ? '#C5FF24' : '#fff' }};">{{ l.name }}{% if l.video %} ●{% endif %}</a>{% endfor %}
+</nav>
+{{ promo_html }}
+{% endif %}
 {{ footer }}

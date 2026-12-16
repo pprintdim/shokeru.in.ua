@@ -1,0 +1,138 @@
+/* Промо-банер, темний варіант (data-promo): extension/module/special_banner з promo=1, поки лише тестова product/showcase3d.
+   Фон як у секціях головної (#202222), ролик праворуч сходить у фон, контурна знижка позаду спливає по знаках (js/promo.js ставить is-in). */
+.promo {
+    --promo-lime: #C5FF24;
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    background: #202222;
+    color: #fff;
+    min-height: clamp(480px, 62vh, 640px);
+    display: flex;
+    align-items: center;
+}
+.promo__media {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 62%;
+    z-index: 0;
+    /* ролик сходить у фон ліворуч і до верху/низу — без шва зі сторінкою */
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 38%), linear-gradient(to bottom, transparent 0, #000 14%, #000 86%, transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to right, transparent 0, #000 38%), linear-gradient(to bottom, transparent 0, #000 14%, #000 86%, transparent 100%);
+    mask-composite: intersect;
+}
+.promo__video, .promo__img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+}
+.promo__media::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(60% 70% at 70% 55%, rgba(197, 255, 36, .08), transparent 70%);
+    pointer-events: none;
+}
+
+/* велика контурна знижка («-40%») */
+.promo__ghost {
+    position: absolute;
+    left: max(-12px, calc((100% - 1712px) / 2 - 12px));
+    bottom: -.12em;
+    z-index: 1;
+    margin: 0;
+    font: 900 clamp(180px, 24vw, 400px)/1 'Montserrat', sans-serif;
+    letter-spacing: -.04em;
+    white-space: nowrap;
+    color: transparent;
+    -webkit-text-stroke: 2px rgba(197, 255, 36, .24);
+    pointer-events: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+.promo__ghost span {
+    display: inline-block;
+    opacity: 0;
+    translate: 0 45%;
+    filter: blur(8px);
+    transition: opacity .9s ease, translate 1.2s cubic-bezier(.22, 1, .36, 1), filter 1s ease;
+    transition-delay: calc(var(--i) * 80ms);
+}
+.promo.is-in .promo__ghost span {
+    opacity: 1;
+    translate: 0 0;
+    filter: blur(0);
+    animation: promo-bob 5.5s ease-in-out infinite;
+    animation-delay: calc(1.3s + var(--i) * 200ms);
+}
+@keyframes promo-bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-3%); }
+}
+
+.promo__inner { position: relative; z-index: 2; width: 100%; }
+.promo__content {
+    max-width: 760px;
+    padding: 96px 0;
+}
+.promo__label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 24px;
+    padding: 8px 14px;
+    background: var(--promo-lime);
+    color: #202222;
+    font: 700 14px/1.2 'Montserrat', sans-serif;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+.promo__label svg { width: 16px; height: 16px; flex-shrink: 0; }
+.promo__title { margin: 0; color: #fff; }
+.promo__title span { margin-top: 8px; }
+.promo__cta {
+    display: inline-flex;
+    gap: 12px;
+    height: 56px;
+    margin-top: 40px;
+    padding: 0 28px;
+}
+.promo__cta svg { width: 18px; height: 18px; }
+
+@media (max-width: 1279px) {
+    .promo__content { max-width: 600px; }
+    .promo__media { width: 66%; }
+}
+@media (max-width: 999px) {
+    .promo__content { max-width: 520px; padding: 80px 0; }
+    .promo__media { width: 72%; opacity: .75; }
+}
+/* телефон: ролик зверху на всю ширину, текст під ним */
+@media (max-width: 767px) {
+    .promo { display: block; min-height: 0; }
+    .promo__media {
+        position: relative;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16 / 10;
+        opacity: 1;
+        -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent 100%);
+        mask-image: linear-gradient(to bottom, #000 60%, transparent 100%);
+        mask-composite: add;
+        -webkit-mask-composite: source-over;
+    }
+    .promo__ghost { left: -8px; bottom: auto; top: calc(min(100vw, 480px) * .62 - .62em); font-size: 120px; -webkit-text-stroke-width: 1.5px; }
+    .promo__content { max-width: none; padding: 0 0 48px; margin-top: -24px; }
+    .promo__label { margin-bottom: 16px; }
+    .promo__cta { margin-top: 28px; width: 100%; justify-content: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .promo__ghost span { opacity: 1; translate: none; filter: none; transition: none; }
+    .promo.is-in .promo__ghost span { animation: none; }
+}

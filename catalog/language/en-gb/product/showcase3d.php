@@ -36,3 +36,4 @@ $_['skh_btn_catalog'] = 'To catalog';
 $_['skh_btn_specs']   = 'Specs';
 $_['skh_btn_quick']   = 'One-click buy';
 $_['skh_btn_call']    = 'Call us';
+$_['text_promo_all'] = 'General (catalog, sale)';

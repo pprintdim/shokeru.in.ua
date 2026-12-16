@@ -4,6 +4,8 @@
 // Картинки — рендери тих самих GLB, що в 3D-огляді головної (theme/shokeru/media/3d/show/*.webp).
 // Закрита від індексації: X-Robots-Tag noindex, слага й посилань на неї нема, у sitemap не потрапляє.
 class ControllerProductShowcase3d extends Controller {
+	private $promo_links = array();
+
 	public function index() {
 		// спершу описи моделей з 3D-огляду, потім свої рядки (інакше heading_title огляду перетер би заголовок сторінки)
 		$this->load->language('extension/module/shokers3d');
@@ -21,6 +23,10 @@ class ControllerProductShowcase3d extends Controller {
 		// секція категорій — той самий модуль html_repeater #36, що й на головній (до header: він додає scc.css/scc.js у <head>)
 		$data['cats_html'] = $this->load->controller('extension/module/html_repeater', array('module_id' => 36));
 
+		// промо-банер розпродажу, темний варіант (тест; на /katalog лишається старий) — налаштування першого модуля special_banner
+		$data['promo_html'] = $this->promo();
+		$data['promo_links'] = $this->promo_links;
+
 		// скрол-хедер з обертом моделі (тест, головну не чіпає) — замість слайдшоу з роликом
 		$data['skh'] = $this->skh();
 
@@ -28,6 +34,38 @@ class ControllerProductShowcase3d extends Controller {
 		$data['header'] = $this->load->controller('common/header');
 
 		$this->response->setOutput($this->load->view('product/showcase3d', $data));
+	}
+
+	private function promo() {
+		$query = $this->db->query("SELECT setting FROM `" . DB_PREFIX . "module` WHERE code = 'special_banner' ORDER BY module_id LIMIT 1");
+		$setting = $query->num_rows ? json_decode($query->row['setting'], true) : null;
+
+		if (!is_array($setting)) {
+			return '';
+		}
+
+		// перегляд ролика під категорію: ?promo_cat=<category_id> (перемикач над банером — лише на цій тестовій сторінці)
+		$cat = isset($this->request->get['promo_cat']) ? (int)$this->request->get['promo_cat'] : 0;
+
+		$setting['promo'] = 1;
+		$setting['category_id'] = $cat;
+
+		$this->load->model('catalog/category');
+
+		$links = array(array('name' => $this->language->get('text_promo_all'), 'href' => $this->url->link('product/showcase3d') . '#promo', 'active' => !$cat));
+
+		foreach ($this->model_catalog_category->getCategories(0) as $c) {
+			$links[] = array(
+				'name'   => $c['name'],
+				'href'   => $this->url->link('product/showcase3d', 'promo_cat=' . (int)$c['category_id']) . '#promo',
+				'active' => $cat == $c['category_id'],
+				'video'  => is_file(DIR_ROOT . 'catalog/view/theme/shokeru/media/promo/cat-' . (int)$c['category_id'] . '.mp4')
+			);
+		}
+
+		$this->promo_links = $links;
+
+		return (string)$this->load->controller('extension/module/special_banner', $setting);
 	}
 
 	// скрол-хедер: оберт ОСА 928 Power кадрами на canvas (листи 4×4 по 16 кадрів, 15 fps) — media/hero3d/{d,m}/sNN.webp;

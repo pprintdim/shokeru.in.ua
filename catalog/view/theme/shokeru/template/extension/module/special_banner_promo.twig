@@ -1,0 +1,22 @@
+{# Промо-банер, темний варіант (extension/module/special_banner з promo=1): ліворуч текст і кнопка, праворуч ролик (або фото банера),
+   позаду велика контурна знижка спливає по знаках, коли банер заходить на екран. Логіка — js/promo.js, стилі — css/promo.css. #}
+<section class="promo" data-promo aria-label="{{ title }}">
+  <div class="promo__media" aria-hidden="true">
+    {% if video %}
+    <video class="promo__video" muted loop playsinline preload="none" poster="{{ poster }}" data-promo-video
+      data-src="{{ video }}"{% if video_m %} data-src-m="{{ video_m }}"{% endif %}></video>
+    {% else %}
+    <img class="promo__img" src="{{ poster }}" alt="" loading="lazy" decoding="async">
+    {% endif %}
+  </div>
+  {% if ghost %}
+  <p class="promo__ghost" aria-hidden="true">{% for ch in ghost %}<span style="--i: {{ loop.index0 }}">{{ ch }}</span>{% endfor %}</p>
+  {% endif %}
+  <div class="container promo__inner">
+    <div class="promo__content">
+      <p class="promo__label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>{{ label }}</p>
+      <h2 class="title promo__title">{{ title }}{% if description %}<span>{{ description }}</span>{% endif %}</h2>
+      <a class="btn promo__cta" href="{{ cta_href }}"><span>{{ cta }}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+    </div>
+  </div>
+</section>
