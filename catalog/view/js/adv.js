@@ -146,4 +146,107 @@
 	window.addEventListener('load', function () { measure(); kick(); }, { once: true });
 
 	if (window.ResizeObserver) new ResizeObserver(function () { measure(); kick(); }).observe(track);
+
+	// ── ПК (миша/тачпад): один жест колеса = один пункт. Скрол доводиться так, щоб вузол пункту став на рівень заряду;
+	// інерція жесту ковтається. Вниз з останнього й угору з першого — звичайний скрол сторінки. Телефон — нативний скрол.
+	if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+
+	var desk = function () { return window.innerWidth >= 1024; };
+	var anchorK = function () { return window.innerWidth < 1024 ? 0.62 : 0.55; };
+	// позиція сторінки, за якої вузол i стоїть рівно на лінії заряду (+2 px — щоб пункт точно ввімкнувся)
+	var yOf = function (i) { return window.scrollY + track.getBoundingClientRect().top + y0 + nodeY[i] - window.innerHeight * anchorK() + 2; };
+	var nearest = function () {
+		var best = 0, d = Infinity, y = window.scrollY;
+
+		for (var i = 0; i < nodeY.length; i++) { var di = Math.abs(yOf(i) - y); if (di < d) { d = di; best = i; } }
+
+		return best;
+	};
+	var ease = function (x) { return 0.5 - Math.cos(Math.PI * x) / 2; };
+	var easeOut = function (x) { return 1 - Math.pow(1 - x, 3); };
+	var tw = 0, idx = 0, busyUntil = 0, lastT = 0, lastMag = 0, acc = 0, mode = 'native', stepT = 0, out = 0;
+	var tween = function (y, dur) {
+		var fn = tw ? easeOut : ease, y0s = window.scrollY, t0 = performance.now();
+
+		cancelAnimationFrame(tw);
+
+		var stepF = function (now) {
+			var k = Math.min(1, (now - t0) / (dur * 1000));
+
+			window.scrollTo({ top: y0s + (y - y0s) * fn(k), behavior: 'instant' });
+			tw = k < 1 ? requestAnimationFrame(stepF) : 0;
+		};
+
+		tw = requestAnimationFrame(stepF);
+	};
+	var go = function (i, now) {
+		idx = i; acc = 0; stepT = now; busyUntil = now + 650;
+		tween(yOf(i), 0.75);
+	};
+	// зона кроків: лінія заряду між першим і останнім вузлом (з невеликим запасом)
+	var zone = function () {
+		var y = window.scrollY;
+
+		return y >= yOf(0) - 6 && y <= yOf(nodeY.length - 1) + 6;
+	};
+
+	window.addEventListener('wheel', function (e) {
+		if (e.ctrlKey || !desk()) return;
+
+		var now = performance.now(), d = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY, mag = Math.abs(d);
+
+		if (!mag || Math.abs(e.deltaX) > mag) return;
+
+		var startG = now - lastT > 160 || (mode !== 'native' && mag > lastMag * 1.6 + 6);
+
+		if (startG && mag < 10 && now - stepT < 1800) startG = false;
+		lastT = now; lastMag = mag;
+
+		var dir = d > 0 ? 1 : -1, LAST = nodeY.length - 1, inZone = zone();
+
+		// поза зоною — звичайний скрол
+		if (!inZone) { mode = 'native'; out = 0; return; }
+
+		if (startG) {
+			if (now >= busyUntil && !tw) idx = nearest();
+			acc = 0; out = 0;
+
+			if (now < busyUntil) mode = 'eat';
+			else if ((dir < 0 && idx === 0) || (dir > 0 && idx === LAST)) { mode = 'native'; out = dir; }
+			else mode = 'step';
+		} else if (mode === 'native' && out !== dir) {
+			// жест почався поза зоною й заїхав у неї — ловимо на найближчому пункті, далі кроками
+			e.preventDefault();
+			go(nearest(), now);
+			mode = 'eat';
+			return;
+		}
+
+		if (mode === 'native') return;
+
+		e.preventDefault();
+
+		if (mode !== 'step') return;
+
+		acc += d;
+
+		if (Math.abs(acc) < 12) return;
+
+		go(Math.min(LAST, Math.max(0, idx + (acc > 0 ? 1 : -1))), now);
+		mode = 'eat';
+	}, { passive: false });
+
+	// смуга прокрутки / клавіатура — нативно; зупинились між пунктами — м'яка доводка до найближчого
+	var settle = 0;
+
+	window.addEventListener('scroll', function () {
+		clearTimeout(settle);
+		settle = setTimeout(function () {
+			if (!desk() || tw || performance.now() < busyUntil || !zone()) return;
+
+			var k = nearest();
+
+			if (Math.abs(window.scrollY - yOf(k)) > 4) { idx = k; tween(yOf(k), 0.5); }
+		}, 200);
+	}, { passive: true });
 })();
