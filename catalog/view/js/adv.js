@@ -237,11 +237,11 @@
 
 		if (Math.abs(acc) < 12) return;
 
-		var to = Math.min(LAST, Math.max(0, idx + (acc > 0 ? 1 : -1)));
+		var fwd = acc > 0, to = Math.min(LAST, Math.max(0, idx + (fwd ? 1 : -1)));
 
 		go(to, now);
 		mode = 'eat';
-		if (to === LAST && acc > 0) done = true;
+		if (to === LAST && fwd) done = true;
 	}, { passive: false });
 
 	// смуга прокрутки / клавіатура — нативно; зупинились між пунктами — м'яка доводка до найближчого
