@@ -137,3 +137,9 @@ $_['text_order_type_all']        = 'All';
 $_['text_one_click']             = '⚡ Buy in 1 click';
 $_['text_one_click_badge']       = '⚡ 1 click';
 $_['text_one_click_notice']      = '⚡ Buy in 1 click: the customer left only a name and a phone number. Call back, agree on delivery and payment and add them to the order (Edit).';
+
+// Історія замовлення: примітка для адміна окремо від коментаря в листі
+$_['entry_comment_admin']          = 'Admin note';
+$_['entry_customer_comment']       = 'Comment in email';
+$_['help_comment_admin']           = 'Only in the order history in the admin panel. The customer does not see or receive it.';
+$_['help_customer_comment']        = 'Sent to the customer in the email and shown in their account.';

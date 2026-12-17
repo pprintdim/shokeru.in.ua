@@ -796,7 +796,19 @@ class ControllerApiOrder extends Controller {
 			$order_info = $this->model_checkout_order->getOrder($order_id);
 
 			if ($order_info) {
-				$this->model_checkout_order->addOrderHistory($order_id, $this->request->post['order_status_id'], $this->request->post['comment'], $this->request->post['notify'], $this->request->post['override']);
+				// comment — примітка для адміна: клієнт її не бачить і в листі не отримує.
+				// З галочкою «Сповістити» лист і кабінет отримують окремий customer_comment, а примітка йде окремим рядком з notify = 0.
+				if ($this->request->post['notify']) {
+					$customer_comment = isset($this->request->post['customer_comment']) ? $this->request->post['customer_comment'] : '';
+
+					$this->model_checkout_order->addOrderHistory($order_id, $this->request->post['order_status_id'], $customer_comment, 1, $this->request->post['override']);
+
+					if (trim($this->request->post['comment']) !== '') {
+						$this->db->query("INSERT INTO `" . DB_PREFIX . "order_history` SET order_id = '" . (int)$order_id . "', order_status_id = '" . (int)$this->request->post['order_status_id'] . "', notify = '0', comment = '" . $this->db->escape($this->request->post['comment']) . "', date_added = NOW()");
+					}
+				} else {
+					$this->model_checkout_order->addOrderHistory($order_id, $this->request->post['order_status_id'], $this->request->post['comment'], 0, $this->request->post['override']);
+				}
 
 				$json['success'] = $this->language->get('text_success');
 			} else {
