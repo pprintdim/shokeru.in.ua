@@ -290,6 +290,14 @@ class ControllerCheckoutRegister extends Controller {
 
 		$json = array();
 
+		// бот (POST без мітки ncg-guard.js / приманка / < 2 с) — та сама відповідь успіху, код не генеруємо й не шлемо
+		$this->load->model('ncg/guard');
+		if ($this->model_ncg_guard->isBot('checkout_register_otp')) {
+			$this->response->addHeader('Content-Type: application/json');
+			$this->response->setOutput(json_encode(array('success' => true)));
+			return;
+		}
+
 		if ($this->customer->isLogged()) {
 			$json['error'] = $this->language->get('error_logged');
 		}

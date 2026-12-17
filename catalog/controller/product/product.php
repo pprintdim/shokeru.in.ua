@@ -704,6 +704,14 @@ class ControllerProductProduct extends Controller {
 
 		if (isset($this->request->get['product_id']) && $this->request->get['product_id']) {
 			if ($this->request->server['REQUEST_METHOD'] == 'POST') {
+				// бот (POST без мітки ncg-guard.js / приманка / < 2 с) — та сама відповідь успіху, відгук не пишемо
+				$this->load->model('ncg/guard');
+				if ($this->model_ncg_guard->isBot('review')) {
+					$this->response->addHeader('Content-Type: application/json');
+					$this->response->setOutput(json_encode(array('success' => $this->language->get('text_success'))));
+					return;
+				}
+
 				if ((utf8_strlen($this->request->post['name']) < 3) || (utf8_strlen($this->request->post['name']) > 25)) {
 					$json['error'] = $this->language->get('error_name');
 				}

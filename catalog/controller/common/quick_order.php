@@ -45,6 +45,14 @@ class ControllerCommonQuickOrder extends Controller {
 
 		$json = array();
 
+		// бот (POST без мітки ncg-guard.js / приманка / < 2 с) — та сама відповідь успіху, без листа, замовлення й Telegram
+		$this->load->model('ncg/guard');
+		if ($this->model_ncg_guard->isBot('quick_order')) {
+			$this->response->addHeader('Content-Type: application/json; charset=utf-8');
+			$this->response->setOutput(json_encode($this->formJson(array('success' => true, 'message' => $this->language->get('text_success'))), JSON_UNESCAPED_UNICODE));
+			return;
+		}
+
 		$product_id = isset($this->request->post['product_id']) ? (int)$this->request->post['product_id'] : 0;
 		$quantity = isset($this->request->post['quantity']) ? (int)$this->request->post['quantity'] : 1;
 		$name = isset($this->request->post['name']) ? trim((string)$this->request->post['name']) : '';

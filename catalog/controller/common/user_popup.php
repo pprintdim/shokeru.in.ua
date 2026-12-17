@@ -106,6 +106,18 @@ class ControllerCommonUserPopup extends Controller {
 
         $json = array();
 
+        // бот (POST без мітки ncg-guard.js / приманка / < 2 с) — та сама відповідь успіху, код не генеруємо й не шлемо
+        $this->load->model('ncg/guard');
+        if ($this->model_ncg_guard->isBot('otp')) {
+            $json['success'] = true;
+            $json['message'] = $this->language->get('text_code_sent');
+            $json['resend_after'] = self::RESEND_AFTER;
+
+            $this->response->addHeader('Content-Type: application/json');
+            $this->response->setOutput(json_encode($this->formJson($json)));
+            return;
+        }
+
         if ($this->customer->isLogged()) {
             $json['error']['warning'] = $this->language->get('error_logged');
         }

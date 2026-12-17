@@ -31,6 +31,16 @@ class ControllerInformationContact extends Controller {
 
 		$this->document->setTitle($this->language->get('heading_title'));
 
+		// бот (POST без мітки ncg-guard.js / приманка / < 2 с) — той самий редірект на сторінку з «успіхом», без листа
+		if ($this->request->server['REQUEST_METHOD'] == 'POST') {
+			$this->load->model('ncg/guard');
+			if ($this->model_ncg_guard->isBot('contact')) {
+				$this->session->data['success'] = $this->language->get('text_success');
+
+				$this->response->redirect($this->url->link('information/contact'));
+			}
+		}
+
 		if (($this->request->server['REQUEST_METHOD'] == 'POST') && $this->validate()) {
 			$mail = new Mail($this->config->get('config_mail_engine'));
 			$mail->smtp_hostname = $this->config->get('config_mail_smtp_hostname');

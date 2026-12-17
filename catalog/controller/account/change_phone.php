@@ -29,6 +29,22 @@ class ControllerAccountChangePhone extends Controller {
             return;
         }
 
+        // бот (POST без мітки ncg-guard.js / приманка / < 2 с) — та сама відповідь, що й людині, але без SMS і без зміни телефону
+        $this->load->model('ncg/guard');
+        if ($this->model_ncg_guard->isBot('sms')) {
+            $bot_phone = preg_replace('/\D+/', '', (string)($this->request->post['telephone'] ?? ''));
+
+            if ($this->config->get('config_turbo_sms_token')) {
+                $json['success'] = sprintf($this->language->get('text_code_success'), $bot_phone);
+            } else {
+                $json['error'] = $this->language->get('error_not_logged');
+            }
+
+            $this->response->addHeader('Content-Type: application/json');
+            $this->response->setOutput(json_encode($json));
+            return;
+        }
+
         /* --- cooldown --- */
         $cooldown  = 60;
         $last_send = $this->session->data['sms_last_send'] ?? 0;

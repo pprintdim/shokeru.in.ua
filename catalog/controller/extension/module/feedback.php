@@ -20,6 +20,14 @@ class ControllerExtensionModuleFeedback extends Controller {
         // Якщо форма надіслана методом POST
         if ($this->request->server['REQUEST_METHOD'] == 'POST') {
 
+            // бот (POST без мітки ncg-guard.js / приманка / < 2 с) — та сама відповідь успіху, без листа
+            $this->load->model('ncg/guard');
+            if ($this->model_ncg_guard->isBot('feedback')) {
+                $this->response->addHeader('Content-Type: application/json');
+                $this->response->setOutput(json_encode(['success' => $this->language->get('text_success')]));
+                return;
+            }
+
             $name    = trim($this->request->post['name'] ?? '');
             $email   = trim($this->request->post['email'] ?? '');
             $telephone = trim($this->request->post['telephone'] ?? '');

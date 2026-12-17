@@ -110,6 +110,26 @@ class ControllerAccountCheckoutAuth extends Controller {
 			return $this->out(array('error' => $this->language->get('ac_cauth_expired')));
 		}
 
+		// бот (POST без мітки ncg-guard.js / приманка / < 2 с) — та сама відповідь успіху, код не генеруємо й не шлемо
+		$this->load->model('ncg/guard');
+		if ($this->model_ncg_guard->isBot('checkout_otp')) {
+			$this->load->library('formguard');
+
+			$bot_email = $this->normEmail($this->request->post['email'] ?? '');
+			$bot_target = $bot_email ? $bot_email : (string)$ctx['email'];
+
+			if ($bot_target === '') {
+				return $this->out(array('error' => $this->language->get('ac_error_email')));
+			}
+
+			return $this->out(array(
+				'success' => true,
+				'ttl'     => Formguard::OTP_TTL,
+				'resend'  => Formguard::OTP_RESEND,
+				'email'   => $bot_email ? $bot_email : $this->mask($bot_target),
+			));
+		}
+
 		// «вказати іншу пошту» — тоді код на введену адресу; знайдену в замовленнях фронт не знає й не передає
 		$email = $this->normEmail($this->request->post['email'] ?? '');
 
