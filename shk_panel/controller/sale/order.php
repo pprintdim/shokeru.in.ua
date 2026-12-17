@@ -244,7 +244,8 @@ class ControllerSaleOrder extends Controller {
 				'ext_products'  => $this->orderPreviewProducts($result['order_id'], 6), // ORDER-PREVIEW
 				'ext_more'      => max(0, count($this->model_sale_order->getOrderProducts($result['order_id'])) - 6),
 				'order_id'      => $result['order_id'],
-				'source'        => \Ncgsource::label(isset($result['tracking']) ? $result['tracking'] : ''), // джерело замовлення (2026-12-17)
+				'source'        => \Ncgsource::short(isset($result['tracking']) ? $result['tracking'] : ''), // джерело коротко; повне — у картці і в підказці (2026-12-17)
+				'source_full'   => \Ncgsource::label(isset($result['tracking']) ? $result['tracking'] : ''),
 				'source_paid'   => \Ncgsource::isPaid(isset($result['tracking']) ? $result['tracking'] : ''),
 				'customer'      => $result['customer'],
 				'order_status'  => $result['order_status'] ? $result['order_status'] : $this->language->get('text_missing'),

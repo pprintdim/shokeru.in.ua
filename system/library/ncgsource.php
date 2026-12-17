@@ -47,6 +47,26 @@ class Ncgsource {
 		return $label;
 	}
 
+	// коротка назва для колонки списку замовлень; повна (кампанія, пошуковик) — у картці замовлення
+	public static function short($tracking) {
+		$code = explode(':', trim((string)$tracking))[0];
+		$short = array(
+			'google_ads'    => 'Реклама Google',
+			'merchant_free' => 'Merchant',
+			'meta'          => 'FB / Instagram',
+			'organic'       => 'Органіка',
+			'referral'      => 'З сайтів',
+			'direct'        => 'Прямий захід',
+			'utm'           => 'UTM',
+		);
+
+		if ($code === '') {
+			return '';
+		}
+
+		return isset($short[$code]) ? $short[$code] : (isset(self::$names[$code]) ? self::$names[$code] : $code);
+	}
+
 	// платні джерела — для позначки в адмінці
 	public static function isPaid($tracking) {
 		$code = explode(':', (string)$tracking)[0];
