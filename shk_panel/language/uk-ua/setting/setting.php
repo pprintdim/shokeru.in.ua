@@ -23,6 +23,7 @@ $_['text_shipping'] = 'Адреса доставки';
 $_['text_payment'] = 'Адреса платника';
 $_['text_mail'] = 'Mail';
 $_['text_smtp'] = 'SMTP';
+$_['text_brevo'] = 'Brevo (HTTP API, ключ у «Додатковий параметр»)';
 $_['text_mail_alert'] = 'E-Mail оповіщення';
 $_['text_mail_account'] = 'Реєстрація клієнта';
 $_['text_mail_affiliate'] = 'Реєстрація партнера';

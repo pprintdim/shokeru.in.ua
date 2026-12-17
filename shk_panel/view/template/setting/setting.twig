@@ -1148,7 +1148,12 @@
                       <option value="smtp" selected="selected">{{ text_smtp }}</option>                      
                       {% else %}                      
                       <option value="smtp">{{ text_smtp }}</option>                      
-                      {% endif %}                    
+                      {% endif %}
+                      {% if config_mail_engine == 'brevo' %}
+                      <option value="brevo" selected="selected">{{ text_brevo }}</option>
+                      {% else %}
+                      <option value="brevo">{{ text_brevo }}</option>
+                      {% endif %}
                     </select>
                   </div>
                 </div>

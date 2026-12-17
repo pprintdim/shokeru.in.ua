@@ -23,6 +23,7 @@ $_['text_shipping']                  = 'Shipping Address';
 $_['text_payment']                   = 'Payment Address';
 $_['text_mail']                      = 'Mail';
 $_['text_smtp']                      = 'SMTP';
+$_['text_brevo'] = 'Brevo (HTTP API, key in "Mail parameter")';
 $_['text_mail_alert']                = 'Mail Alerts';
 $_['text_mail_account']              = 'Register';
 $_['text_mail_affiliate']            = 'Affiliate';
