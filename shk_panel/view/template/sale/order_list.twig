@@ -105,6 +105,7 @@
                     <td style="width: 1px;" class="text-center"><input type="checkbox" onclick="$('input[name*=\'selected\']').prop('checked', this.checked);" /></td>
                     <td class="text-right">{% if sort == 'o.order_id' %} <a href="{{ sort_order }}" class="{{ order|lower }}">{{ column_order_id }}</a> {% else %} <a href="{{ sort_order }}">{{ column_order_id }}</a> {% endif %}</td>
                     <td class="text-left">{% if sort == 'customer' %} <a href="{{ sort_customer }}" class="{{ order|lower }}">{{ column_customer }}</a> {% else %} <a href="{{ sort_customer }}">{{ column_customer }}</a> {% endif %}</td>
+                    <td class="text-left">Джерело</td>
                     <td class="text-left">{% if sort == 'order_status' %} <a href="{{ sort_status }}" class="{{ order|lower }}">{{ column_status }}</a> {% else %} <a href="{{ sort_status }}">{{ column_status }}</a> {% endif %}</td>
                     <td class="text-right">{% if sort == 'o.total' %} <a href="{{ sort_total }}" class="{{ order|lower }}">{{ column_total }}</a> {% else %} <a href="{{ sort_total }}">{{ column_total }}</a> {% endif %}</td>
                     <td class="text-left">{% if sort == 'o.date_added' %} <a href="{{ sort_date_added }}" class="{{ order|lower }}">{{ column_date_added }}</a> {% else %} <a href="{{ sort_date_added }}">{{ column_date_added }}</a> {% endif %}</td>
@@ -125,6 +126,7 @@
                     <input type="hidden" name="shipping_code[]" value="{{ order.shipping_code }}" /></td>
                   <td class="text-right">{% if order.payment_code == 'one_click' %}<span class="label label-warning">{{ text_one_click_badge }}</span> {% endif %}{{ order.order_id }}</td>
                   <td class="text-left">{{ order.customer }}{# ORDER-PREVIEW #}{% if order.ext_products %}<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px">{% for item in order.ext_products %}<a href="{% if item.store_href %}{{ item.store_href }}{% else %}{{ item.href }}{% endif %}" target="_blank" rel="noopener" title="{{ item.name }} &times; {{ item.quantity }}"><img src="{{ item.thumb }}" alt="{{ item.name }}" width="40" height="40" style="width:40px;height:40px;object-fit:contain;background:#fff;border:1px solid #ddd;border-radius:3px"></a>{% endfor %}{% if order.ext_more %}<span style="align-self:center;color:#888;font-size:12px">+{{ order.ext_more }}</span>{% endif %}</div>{% endif %}</td>
+                  <td class="text-left" style="font-size:12px">{% if order.source %}{{ order.source }}{% if order.source_paid %} <span class="label label-warning">₴</span>{% endif %}{% else %}<span class="text-muted">—</span>{% endif %}</td>
                   <td class="text-left">{{ order.order_status }}</td>
                   <td class="text-right">{{ order.total }}</td>
                   <td class="text-left">{{ order.date_added }}</td>
@@ -142,7 +144,7 @@
                 {% endfor %}
                 {% else %}
                 <tr>
-                  <td class="text-center" colspan="8">{{ text_no_results }}</td>
+                  <td class="text-center" colspan="9">{{ text_no_results }}</td>
                 </tr>
                 {% endif %}
                   </tbody>

@@ -63,6 +63,10 @@
               <td>{{ customer_group }}</td>
             </tr>
             <tr>
+              <td><button data-toggle="tooltip" title="Джерело замовлення" class="btn btn-info btn-xs"><i class="fa fa-compass fa-fw"></i></button></td>
+              <td>{% if order_source %}{{ order_source }}{% if order_source_paid %} <span class="label label-warning">платне</span>{% endif %}{% else %}<span class="text-muted">невідомо</span>{% endif %}</td>
+            </tr>
+            <tr>
               <td><button data-toggle="tooltip" title="{{ text_email }}" class="btn btn-info btn-xs"><i class="fa fa-envelope-o fa-fw"></i></button></td>
               <td><a href="mailto:{{ email }}">{{ email }}</a></td>
             </tr>

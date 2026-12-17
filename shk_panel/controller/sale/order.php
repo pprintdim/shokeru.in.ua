@@ -244,6 +244,8 @@ class ControllerSaleOrder extends Controller {
 				'ext_products'  => $this->orderPreviewProducts($result['order_id'], 6), // ORDER-PREVIEW
 				'ext_more'      => max(0, count($this->model_sale_order->getOrderProducts($result['order_id'])) - 6),
 				'order_id'      => $result['order_id'],
+				'source'        => \Ncgsource::label(isset($result['tracking']) ? $result['tracking'] : ''), // джерело замовлення (2026-12-17)
+				'source_paid'   => \Ncgsource::isPaid(isset($result['tracking']) ? $result['tracking'] : ''),
 				'customer'      => $result['customer'],
 				'order_status'  => $result['order_status'] ? $result['order_status'] : $this->language->get('text_missing'),
 				'total'         => $this->currency->format($result['total'], $result['currency_code'], $result['currency_value']),
@@ -886,6 +888,11 @@ class ControllerSaleOrder extends Controller {
 			} else {
 				$data['customer_group'] = '';
 			}
+
+			// джерело замовлення: звідки прийшов покупець (oc_order.tracking, облік джерел ncg — 2026-12-17)
+			$ncg_tracking = (string)$this->db->query("SELECT tracking FROM `" . DB_PREFIX . "order` WHERE order_id = '" . (int)$order_info['order_id'] . "'")->row['tracking'];
+			$data['order_source'] = \Ncgsource::label($ncg_tracking);
+			$data['order_source_paid'] = \Ncgsource::isPaid($ncg_tracking);
 
 			$data['email'] = $order_info['email'];
 			$data['telephone'] = $order_info['telephone'];
