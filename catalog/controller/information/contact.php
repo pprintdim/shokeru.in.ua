@@ -100,6 +100,23 @@ class ControllerInformationContact extends Controller {
 			$data['map_query'] = $data['geocode'];
 		}
 
+		// карта — Leaflet + тайли OpenStreetMap (js/contacts-map.js, як у shoker), коли відомі координати:
+		// «Широта/Довгота» з налаштувань або «Геокод» у вигляді "lat,lng". Інакше лишається iframe Google за адресою.
+		$data['map_lat'] = $data['map_latitude'];
+		$data['map_lng'] = $data['map_longitude'];
+
+		if (($data['map_lat'] === '' || $data['map_lng'] === '') && preg_match('/^\s*(-?\d{1,3}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)\s*$/', $data['geocode'], $geo)) {
+			$data['map_lat'] = $geo[1];
+			$data['map_lng'] = $geo[2];
+		}
+
+		$map_address = trim(preg_replace('/\s+/u', ' ', strip_tags($this->getLangPlainText($this->config->get('config_address'), $language_id))));
+		$data['map_address'] = $map_address;
+		$data['map_leaflet'] = 'catalog/view/theme/shokeru/vendor/leaflet/leaflet.js?v=1.9.4';
+		$data['map_css'] = 'catalog/view/theme/shokeru/vendor/leaflet/leaflet.css?v=1.9.4';
+		$data['map_js'] = 'catalog/view/theme/shokeru/js/contacts-map.js?v=' . (int)@filemtime(DIR_APPLICATION . 'view/theme/shokeru/js/contacts-map.js');
+		$data['map_link'] = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($map_address !== '' ? $map_address : $data['map_query']);
+
 		$data['email'] = $this->config->get('config_email');
 		$data['facebook'] = $this->config->get('config_facebook');
 		$data['instagram'] = $this->config->get('config_instagram');
@@ -135,6 +152,7 @@ class ControllerInformationContact extends Controller {
 			'text_cta_note',
 			'text_call',
 			'text_map_title',
+			'text_map_open',
 			'entry_name',
 			'entry_email',
 			'entry_telephone',
@@ -229,6 +247,9 @@ class ControllerInformationContact extends Controller {
 			$data['captcha'] = '';
 		}
 
+		// schema.org/Store: телефони, e-mail, адреса, години й координати з Налаштувань
+		$data['schema_store'] = $this->schemaStore($data['phones'], $map_address, $data['map_lat'], $data['map_lng'], $language_id);
+
 		$data['column_left'] = $this->load->controller('common/column_left');
 		$data['column_right'] = $this->load->controller('common/column_right');
 		$data['content_top'] = $this->load->controller('common/content_top');
@@ -267,5 +288,58 @@ class ControllerInformationContact extends Controller {
 		}
 
 		return !$this->error;
+	}
+
+	// schema.org/Store для сторінки контактів (як у secured)
+	private function schemaStore($phones, $address, $lat, $lng, $language_id) {
+		$server = $this->request->server['HTTPS'] ? $this->config->get('config_ssl') : $this->config->get('config_url');
+		$base = rtrim($server, '/');
+		$url = html_entity_decode($this->url->link('information/contact'), ENT_QUOTES, 'UTF-8');
+
+		$store = array(
+			'@context'           => 'https://schema.org',
+			'@type'              => 'Store',
+			'@id'                => $url . '#store',
+			'name'               => html_entity_decode((string)$this->config->get('config_name'), ENT_QUOTES, 'UTF-8'),
+			'url'                => $url,
+			'parentOrganization' => array('@id' => $base . '/#organization')
+		);
+
+		foreach (array('catalog/logo.png', 'catalog/hero/welcome-poster.jpg') as $image) {
+			if (is_file(DIR_IMAGE . $image)) {
+				$store['image'] = $base . '/image/' . $image;
+				break;
+			}
+		}
+
+		$telephones = array();
+
+		foreach ((array)$phones as $phone) {
+			$telephones[] = $phone['label'];
+		}
+
+		if ($telephones) {
+			$store['telephone'] = (count($telephones) == 1) ? $telephones[0] : $telephones;
+		}
+
+		if ($this->config->get('config_email')) {
+			$store['email'] = (string)$this->config->get('config_email');
+		}
+
+		if ($address !== '') {
+			$store['address'] = array('@type' => 'PostalAddress', 'streetAddress' => $address, 'addressCountry' => 'UA');
+		}
+
+		$open = trim(preg_replace('/\s+/u', ' ', strip_tags($this->getLangPlainText($this->config->get('config_open'), $language_id))));
+
+		if ($open !== '') {
+			$store['openingHours'] = $open;
+		}
+
+		if ($lat !== '' && $lng !== '') {
+			$store['geo'] = array('@type' => 'GeoCoordinates', 'latitude' => (float)$lat, 'longitude' => (float)$lng);
+		}
+
+		return json_encode($store, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG);
 	}
 }

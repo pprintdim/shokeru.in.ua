@@ -18,6 +18,7 @@ class Document {
 	private $links = array();
 	private $styles = array();
 	private $scripts = array();
+	private $og_image = '';
 
 	/**
      * 
@@ -148,5 +149,16 @@ class Document {
 		} else {
 			return array();
 		}
+	}
+
+	/**
+	 * Картинка для og:image / twitter:image (товар, стаття блогу); порожньо — дефолтна теми
+	 */
+	public function setOgImage($href) {
+		$this->og_image = (string)$href;
+	}
+
+	public function getOgImage() {
+		return $this->og_image;
 	}
 }

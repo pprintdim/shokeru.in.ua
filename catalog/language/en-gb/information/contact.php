@@ -58,3 +58,4 @@ $_['text_success']  = '<p>Your enquiry has been successfully sent to the store o
 $_['button_submit'] = 'Send Message';
 $_['entry_captcha'] = 'Enter the code in the box below';
 $_['error_captcha'] = 'Warning: Captcha code is incorrect!';
+$_['text_map_open'] = 'Open in Google Maps';

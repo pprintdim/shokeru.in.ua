@@ -1423,3 +1423,56 @@ html .co .co-choice:has(input:focus-visible) {
     outline: 1px solid #202222;
     outline-offset: -1px;
 }
+
+/* ------------------------------------------------------------------ товар: «Важливо знати», mp4-відео */
+.prod__item-content ul.prod__important { display: grid; gap: 12px; margin-top: 4px; }
+.prod__item-content ul.prod__important li { display: flex; gap: 10px; align-items: flex-start; padding-left: 0; font-size: 14px; line-height: 22px; }
+.prod__item-content ul.prod__important li::before { content: none; }
+.prod__important svg { flex: 0 0 18px; margin-top: 2px; color: #202222; }
+.prod__item-video--file video { display: block; width: 100%; max-height: 70vh; background: #000; border-radius: 8px; }
+
+/* ------------------------------------------------------------------ контакти: карта OpenStreetMap (Leaflet), як у shoker */
+.kk-map__head { display: flex; justify-content: flex-end; margin-bottom: 12px; }
+.kk-map__open { display: inline-flex; align-items: center; min-height: 40px; font-size: 14px; color: #C5FF24; text-decoration: underline; text-underline-offset: 4px; }
+.kk-map__frame--leaflet { height: 440px; }
+.kk-map__frame--leaflet .leaflet-container { width: 100%; height: 100%; font: inherit; background: #111; }
+/* тайли OSM інвертовані в графіт під темну тему (як був iframe) */
+.kk-map__frame--leaflet .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.9) saturate(.5); }
+.kk-map__frame--leaflet .leaflet-control-attribution { font-size: 12px; background: rgba(17,17,17,.85); color: #bdbdbd; }
+.kk-map__frame--leaflet .leaflet-control-attribution a { color: #C5FF24; }
+.kk-map__frame--leaflet .leaflet-bar a { width: 40px; height: 40px; line-height: 40px; background: #202222; color: #fff; border-color: #333; }
+.kk-map__frame--leaflet .leaflet-bar a:hover { color: #C5FF24; }
+.sk-map-pin { color: #C5FF24; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .45)); }
+.sk-map-pin svg { display: block; }
+.sk-map-pin::after { content: ''; position: absolute; left: 50%; bottom: -4px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #C5FF24; opacity: .35; animation: skPinPulse 2s ease-out infinite; z-index: -1; }
+@keyframes skPinPulse { from { transform: scale(.6); opacity: .5; } to { transform: scale(2.6); opacity: 0; } }
+@media (max-width: 767px) { .kk-map__frame--leaflet { height: 320px; } }
+@media (prefers-reduced-motion: reduce) { .sk-map-pin::after { animation: none; } }
+
+/* ------------------------------------------------------------------ /promo і /rating (як у shoker) */
+.page-lead { max-width: 720px; margin-top: 12px; font-size: 16px; line-height: 26px; color: #5b5f5f; }
+.page-empty { padding: 32px 0; font-size: 16px; }
+.promo-terms { margin-top: 40px; padding: 24px; border: 1px solid #e3e5e5; border-radius: 12px; }
+.promo-terms__title { font-size: 20px; font-weight: 700; line-height: 28px; }
+.promo-terms__list { margin-top: 12px; display: grid; gap: 8px; }
+.promo-terms__list li { padding-left: 14px; border-left: 2px solid #C5FF24; font-size: 14px; line-height: 22px; }
+.rating-card { position: relative; }
+.rating-card__pos { position: absolute; top: 68px; left: 22px; z-index: 2; display: inline-flex; align-items: center; justify-content: center; min-width: 36px; height: 36px; padding: 0 8px; border-radius: 18px; background: #202222; color: #C5FF24; font-size: 16px; font-weight: 800; }
+.rating-card__score { display: flex; align-items: center; gap: 4px; margin: 4px 0; font-size: 14px; font-weight: 700; color: #202222; }
+.rating-card__score svg { color: #f5b301; }
+.rating-card__score span { font-weight: 500; color: #5b5f5f; }
+@media (max-width: 767px) { .page-lead { font-size: 14px; line-height: 22px; } }
+@media (max-width: 767px) { .rating-card__pos { top: 44px; left: 6px; } }
+
+/* ------------------------------------------------------------------ кабінет: перемикач підписки в профілі (як у ядрі групи) */
+.profile__switch { display: flex; align-items: flex-start; gap: 12px; margin-top: 24px; min-height: 44px; cursor: pointer; color: #fff; }
+.profile__switch-input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.profile__switch-track { position: relative; flex: 0 0 44px; width: 44px; height: 24px; margin-top: 2px; border: 1px solid #5b5f5f; border-radius: 12px; background: #202222; transition: background-color .2s, border-color .2s; }
+.profile__switch-thumb { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #bdbdbd; transition: transform .2s, background-color .2s; }
+.profile__switch-input:checked + .profile__switch-track { background: #C5FF24; border-color: #C5FF24; }
+.profile__switch-input:checked + .profile__switch-track .profile__switch-thumb { transform: translateX(20px); background: #202222; }
+.profile__switch-input:focus-visible + .profile__switch-track { outline: 1px solid #C5FF24; outline-offset: -1px; }
+.profile__switch-text { display: grid; gap: 2px; }
+.profile__switch-title { font-size: 14px; font-weight: 600; line-height: 20px; }
+.profile__switch-hint { font-size: 12px; line-height: 18px; color: #bdbdbd; }
+@media (prefers-reduced-motion: reduce) { .profile__switch-track, .profile__switch-thumb { transition: none; } }

@@ -1,5 +1,29 @@
 <?php
 class ControllerStartupSeoUrl extends Controller {
+	// SEO-сортування shokeru: слаг → sort + order (синхронно з extension/module/filter.php: sort_slugs)
+	private $sort_seo = array(
+		'name-az'    => array('pd.name', 'ASC'),
+		'name-za'    => array('pd.name', 'DESC'),
+		'cheap'      => array('p.price', 'ASC'),
+		'expensive'  => array('p.price', 'DESC'),
+		'popular'    => array('rating', 'DESC'),
+		'rating-low' => array('rating', 'ASC'),
+	);
+
+	// формат групи (shoker/secured/shokstore): /sort-<ключ>-<asc|desc> — приймаємо як синонім
+	private $sort_alias = array(
+		'price'   => 'p.price',
+		'name'    => 'pd.name',
+		'rating'  => 'rating',
+		'model'   => 'p.model',
+		'new'     => 'p.date_added',
+		'popular' => 'p.viewed',
+		'stock'   => 'p.quantity'
+	);
+
+	// лістинги, де параметри (сортування, кількість, сторінка) йдуть сегментами шляху
+	private $listing_routes = array('product/shop', 'product/special', 'product/category', 'product/latest', 'product/search', 'information/promo');
+
 	public function index() {
 		// Add rewrite to url class
 		if ($this->config->get('config_seo_url')) {
@@ -53,18 +77,19 @@ class ControllerStartupSeoUrl extends Controller {
 				array_pop($parts);
 			}
 
-			// SEO-сортування: слаг → sort + order
-			$sort_seo = array(
-				'name-az'   => array('pd.name', 'ASC'),
-				'name-za'   => array('pd.name', 'DESC'),
-				'cheap'     => array('p.price', 'ASC'),
-				'expensive' => array('p.price', 'DESC'),
-				'popular'   => array('rating', 'DESC'),
-				'rating-low'=> array('rating', 'ASC'),
-			);
+			// /sitemap.xml і /sitemap/<розділ>.xml (у т.ч. style.xml — XSL для людей) — контролер фіда карти сайту
+			if (isset($parts[0]) && ($parts[0] === 'sitemap.xml' || ($parts[0] === 'sitemap' && isset($parts[1]) && preg_match('/^[a-z]+\.xml$/', $parts[1])))) {
+				$this->request->get['route'] = 'extension/feed/google_sitemap';
+				$this->request->get['sitemap_section'] = $parts[0] === 'sitemap' ? substr($parts[1], 0, -4) : '';
+
+				return;
+			}
+
+			$sort_seo = $this->sort_seo;
 
 			$seg_page = false;
 			$seg_sort = '';
+			$seg_alias = false;
 
 			foreach ($parts as $part) {
 				if (preg_match('/^page-(\d+)$/', $part, $pm)) {
@@ -78,6 +103,30 @@ class ControllerStartupSeoUrl extends Controller {
 					$this->request->get['sort']  = $sort_seo[$part][0];
 					$this->request->get['order'] = $sort_seo[$part][1];
 					continue;
+				}
+
+				// /limit-N — кількість товарів на сторінці
+				if (preg_match('/^limit-(\d{1,3})$/', $part, $lm) && (int)$lm[1] > 0) {
+					$this->request->get['limit'] = min(100, (int)$lm[1]);
+					continue;
+				}
+
+				// /sort-<ключ>-<asc|desc> (формат інших сайтів групи) — синонім; 301 на слаг shokeru робить canonicalListing
+				if (preg_match('/^sort-([a-z]+)-(asc|desc)$/', $part, $sm) && isset($this->sort_alias[$sm[1]])) {
+					$this->request->get['sort']  = $this->sort_alias[$sm[1]];
+					$this->request->get['order'] = strtoupper($sm[2]);
+					$seg_alias = true;
+					continue;
+				}
+
+				// /search/<запит>: перший невідомий сегмент після слага пошуку — сам запит
+				if (isset($this->request->get['route']) && $this->request->get['route'] == 'product/search' && !isset($this->request->get['search']) && !isset($this->request->get['tag'])) {
+					$probe = $this->db->query("SELECT 1 FROM " . DB_PREFIX . "seo_url WHERE keyword = '" . $this->db->escape($part) . "' AND store_id = '" . (int)$this->config->get('config_store_id') . "' LIMIT 1");
+
+					if (!$probe->num_rows) {
+						$this->request->get['search'] = $part;
+						continue;
+					}
 				}
 
 				$query = $this->db->query("SELECT * FROM " . DB_PREFIX . "seo_url WHERE keyword = '" . $this->db->escape($part) . "' AND store_id = '" . (int)$this->config->get('config_store_id') . "'");
@@ -151,30 +200,37 @@ class ControllerStartupSeoUrl extends Controller {
 				}
 			}
 
-			$this->canonicalListing($seg_page, $seg_sort);
+			$this->canonicalListing($seg_page, $seg_sort, $seg_alias);
 		}
 	}
 
-	// 301: ?filter=1,2 та ?page=N у листингах → слаг-URL (/katalog/<slug>/page-N)
-	private function canonicalListing($seg_page, $seg_sort) {
+	// 301: ?filter=1,2, ?page=N, ?sort=&order=, ?limit=N, ?search= у листингах → слаг-URL
+	// (/katalog/<фільтри>/<сортування>/limit-N/page-N, /search/<запит>); синонім /sort-<ключ>-<dir> → слаг shokeru
+	private function canonicalListing($seg_page, $seg_sort, $seg_alias = false) {
 		$route = $this->request->get['route'] ?? '';
 
-		if (!in_array($route, array('product/shop', 'product/special', 'product/category', 'product/latest'))
+		if (!in_array($route, $this->listing_routes)
 			|| ($this->request->server['REQUEST_METHOD'] ?? 'GET') !== 'GET'
 			|| !empty($this->request->server['HTTP_X_REQUESTED_WITH'])
 			|| isset($this->request->get['ajax'])) {
 			return;
 		}
 
-		$has_filter_q = !empty($this->request->get['filter']) && strpos((string)($this->request->server['QUERY_STRING'] ?? ''), 'filter=') !== false;
-		$has_page_q = isset($this->request->get['page']) && !$seg_page;
+		parse_str((string)($this->request->server['QUERY_STRING'] ?? ''), $qs);
+		unset($qs['_route_'], $qs['route']);
 
-		if (!$has_filter_q && !$has_page_q) {
+		$has_filter_q = !empty($this->request->get['filter']) && isset($qs['filter']);
+		$has_page_q = isset($this->request->get['page']) && !$seg_page;
+		$has_sort_q = (isset($qs['sort']) || $seg_alias) && $this->sortSlug($this->request->get['sort'] ?? '', $this->request->get['order'] ?? '') !== '';
+		$has_limit_q = isset($qs['limit']) && ctype_digit((string)$qs['limit']);
+		$has_search_q = ($route == 'product/search') && isset($qs['search']) && trim((string)$qs['search']) !== '' && !isset($qs['tag']);
+
+		if (!$has_filter_q && !$has_page_q && !$has_sort_q && !$has_limit_q && !$has_search_q) {
 			return;
 		}
 
 		$params = $this->request->get;
-		unset($params['route'], $params['_route_'], $params['sort'], $params['order']);
+		unset($params['route'], $params['_route_']);
 
 		if (isset($params['page']) && (int)$params['page'] <= 1) {
 			unset($params['page']);
@@ -190,29 +246,68 @@ class ControllerStartupSeoUrl extends Controller {
 			return;
 		}
 
-		$parts = explode('?', $link, 2);
-		$base = rtrim($parts[0], '/');
-		$extra = array();
+		// захист від петлі: та сама адреса, з якої прийшли (QUERY_STRING на nginx містить і _route_ — порівнюємо без нього)
+		parse_str((string)parse_url($link, PHP_URL_QUERY), $target_qs);
+		ksort($qs);
+		ksort($target_qs);
 
-		if ($seg_sort) {
-			$base .= '/' . $seg_sort;
-		} elseif (isset($this->request->get['sort'])) {
-			$extra['sort'] = $this->request->get['sort'];
-			if (isset($this->request->get['order'])) {
-				$extra['order'] = $this->request->get['order'];
+		$current = rawurldecode(rtrim((string)parse_url((string)($this->request->server['REQUEST_URI'] ?? ''), PHP_URL_PATH), '/')) . '?' . http_build_query($qs);
+		$target = rawurldecode(rtrim((string)parse_url($link, PHP_URL_PATH), '/')) . '?' . http_build_query($target_qs);
+
+		if ($current === $target) {
+			return;
+		}
+
+		$this->response->redirect($link, 301);
+	}
+
+	// слаг сортування shokeru для пари sort/order; '' — слага нема (лишається ?sort=)
+	private function sortSlug($sort, $order) {
+		$sort = (string)$sort;
+		$order = strtoupper((string)$order) == 'DESC' ? 'DESC' : 'ASC';
+
+		if ($sort === 'ps.price') {
+			$sort = 'p.price';
+		}
+
+		foreach ($this->sort_seo as $slug => $pair) {
+			if ($pair[0] === $sort && $pair[1] === $order) {
+				return $slug;
 			}
 		}
 
-		if (isset($parts[1])) {
-			parse_str($parts[1], $q);
-			$extra = array_merge($q, $extra);
+		return '';
+	}
+
+	// сегменти сортування й кількості для лістингу (сторінку додає pageSeg)
+	private function listingSeg(&$data, $route) {
+		if (!in_array($route, $this->listing_routes)) {
+			return '';
 		}
 
-		$this->response->redirect($base . ($extra ? '?' . http_build_query($extra) : ''), 301);
+		$seg = '';
+
+		if (isset($data['sort'])) {
+			$order = isset($data['order']) ? $data['order'] : 'ASC';
+
+			if ($data['sort'] === 'p.sort_order' && strtoupper((string)$order) !== 'DESC') {
+				unset($data['sort'], $data['order']); // типове сортування — без сегмента
+			} elseif (($slug = $this->sortSlug($data['sort'], $order)) !== '') {
+				$seg .= '/' . $slug;
+				unset($data['sort'], $data['order']);
+			}
+		}
+
+		if (isset($data['limit']) && ctype_digit((string)$data['limit']) && (int)$data['limit'] > 0) {
+			$seg .= '/limit-' . (int)$data['limit'];
+			unset($data['limit']);
+		}
+
+		return $seg;
 	}
 
 	private function pageSeg(&$data, $route) {
-		if (!in_array($route, array('product/shop', 'product/special', 'product/category', 'product/latest')) || !isset($data['page'])) {
+		if (!in_array($route, $this->listing_routes) || !isset($data['page'])) {
 			return '';
 		}
 
@@ -314,6 +409,13 @@ class ControllerStartupSeoUrl extends Controller {
 					if ($okall && $fpath !== '') { unset($data['filter']); } else { $fpath = ''; }
 				}
 
+				// пошук: /search/<запит>/... (запит — першим сегментом після слага)
+				if ($rq_route == 'product/search' && isset($data['search']) && !is_array($data['search']) && trim((string)$data['search']) !== '' && !isset($data['tag']) && strpos((string)$data['search'], '/') === false) {
+					$fpath = '/' . rawurlencode(trim((string)$data['search'])) . $fpath;
+					unset($data['search']);
+				}
+
+				$fpath .= $this->listingSeg($data, $rq_route);
 				$fpath .= $this->pageSeg($data, $rq_route);
 
 				$query = '';
@@ -383,6 +485,7 @@ class ControllerStartupSeoUrl extends Controller {
 		}
 
 		if ($url) {
+			$url .= $this->listingSeg($data, $data['route'] ?? '');
 			$url .= $this->pageSeg($data, $data['route'] ?? '');
 			unset($data['route']);
 

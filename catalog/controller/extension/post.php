@@ -79,6 +79,8 @@ class ControllerExtensionPost extends Controller {
             ? $this->model_tool_image->resize($post_info['image'], 1920, 900)
             : '';
 
+        if (!empty($data['image'])) { $this->document->setOgImage($data['image']); }
+
         // мовні тексти
         $data['text_home']      = $this->language->get('text_home');
         $data['text_blog']      = $this->language->get('heading_title');

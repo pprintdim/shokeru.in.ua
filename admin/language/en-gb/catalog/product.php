@@ -108,3 +108,8 @@ $_['error_meta_title']       = 'Meta Title must be greater than 1 and less than 
 $_['error_model']            = 'Product Model must be greater than 1 and less than 64 characters!';
 $_['error_keyword']          = 'SEO URL already in use!';
 $_['error_unique']           = 'SEO URL must be unique!';
+$_['entry_important'] = 'Good to know';
+$_['help_important']  = '"Good to know" bullets on the product page, one per line. Empty = the generic ones.';
+$_['entry_video']     = 'Video';
+$_['help_video']      = 'YouTube link/ID or an mp4 from the media library (button on the right), a path from the site root or a URL. Empty = no video on the product.';
+$_['button_video_pick'] = 'Media library';

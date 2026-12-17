@@ -31,13 +31,18 @@ if (sec) {
 		try { list = JSON.parse(D.warm || '[]'); } catch (e) { /* ignore */ }
 		list.forEach(u => fetch(u, { credentials: 'same-origin', priority: 'low' }).then(r => r.arrayBuffer()).catch(() => {}));
 	}
-	if (document.body.classList.contains('welcome-behind')) setTimeout(warm, 3500);
+	// черга під велкомом: поки window.wlHold — нічого не тягнемо; на 'wl:idle' (велком грає й докачаний) — прогрів кешу
+	if (window.wlHold) document.addEventListener('wl:idle', warm, { once: true });
 
 	let started = false;
-	new IntersectionObserver((entries, io) => entries.forEach(e => {
-		if (!e.isIntersecting || started) return;
-		started = true; io.disconnect(); warm(); init();
-	}), { rootMargin: '600px 0px' }).observe(sec);
+	function observe() {
+		new IntersectionObserver((entries, io) => entries.forEach(e => {
+			if (!e.isIntersecting || started) return;
+			started = true; io.disconnect(); warm(); init();
+		}), { rootMargin: '600px 0px' }).observe(sec);
+	}
+	// секція стоїть одразу під hero, тож без черги three.js і моделі пішли б ще під прелоадером
+	if (window.wlHold) document.addEventListener('wl:idle', observe, { once: true }); else observe();
 
 	/* ---------- звук розряду: білий шум із тріском + короткий «зап» ---------- */
 	const soundBtn = sec.querySelector('[data-s3d-sound]');

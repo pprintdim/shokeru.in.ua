@@ -80,6 +80,29 @@ class ControllerCommonHeader extends Controller {
 		$data['base'] = $server;
 		$data['keywords'] = $this->document->getKeywords();
 		$data['links'] = $this->getHeaderLinks($server);
+
+		// --- соцпревʼю (Open Graph / Twitter), як у secured ---
+		$data['og_url'] = '';
+
+		foreach ($data['links'] as $link) {
+			if (strtolower((string)($link['rel'] ?? '')) === 'canonical') {
+				$data['og_url'] = $link['href'];
+				break;
+			}
+		}
+
+		$route = isset($this->request->get['route']) ? (string)$this->request->get['route'] : 'common/home';
+		$data['og_image'] = $this->document->getOgImage() ?: $this->defaultOgImage($server);
+		$data['og_image_size'] = $this->imageSize($data['og_image'], $server);
+		$data['og_type'] = ($route == 'product/product') ? 'product' : (($route == 'extension/post') ? 'article' : 'website');
+		$data['og_locale'] = $this->locale((string)$this->config->get('config_language'));
+		$data['og_locales'] = array();
+
+		foreach ($this->getActiveLanguages() as $code => $language) {
+			if ($this->locale($code) != $data['og_locale']) {
+				$data['og_locales'][] = $this->locale($code);
+			}
+		}
 		$data['styles'] = $this->document->getStyles();
 		$data['scripts'] = $this->document->getScripts('header');
 		$data['custom_scripts'] = array();
@@ -213,7 +236,7 @@ class ControllerCommonHeader extends Controller {
 		// CSS/JS: мініфікація з авто-перегенерацією за mtime (зміниш файл — перемініфікується сам)
 		$data['css_main']  = $this->assetMin('catalog/view/css/style.css', 'css', '20261006');
 		$data['css_anim']  = $this->assetMin('catalog/view/css/animations.css', 'css', '20260626b');
-		$data['css_features'] = $this->assetMin('catalog/view/css/features.css', 'css', '20261212a');
+		$data['css_features'] = $this->assetMin('catalog/view/css/features.css', 'css', '20261217a');
 		$data['js_common'] = $this->assetMin('catalog/view/js/common.js', 'js', '20261006b');
 		// «Показувати в шапці» (info_flags.sql): сторінки інформації в верхньому меню
 		$this->load->model('catalog/information');
@@ -232,6 +255,9 @@ class ControllerCommonHeader extends Controller {
 		$data['currency_code'] = isset($this->session->data['currency']) ? $this->session->data['currency'] : $this->config->get('config_currency');
 		$data['ga4_id'] = preg_match('~^G-[A-Z0-9]{6,}$~', (string)$this->config->get('config_ga4_id')) ? $this->config->get('config_ga4_id') : '';
 		$data['ga4_test'] = $ga4_test;
+
+		// JSON-LD Organization + WebSite (SearchAction) одним @graph
+		$data['schema_site'] = $this->schemaSite($server, $data['phones']);
 
 		return $this->load->view('common/header', $data);
 	}
@@ -338,6 +364,7 @@ class ControllerCommonHeader extends Controller {
 			'information/contact'          => array(),
 			'information/customer'         => array(),
 			'information/payment_delivery' => array(),
+			'information/rating'           => array(), // /promo, як і акції (product/special), — noindex
 			'extension/blog'               => array('bpath'),
 			'extension/post'               => array('post_id')
 		);
@@ -448,6 +475,8 @@ class ControllerCommonHeader extends Controller {
 			'information/contact'       => array(),
 			'information/customer'      => array(),
 			'information/payment_delivery' => array(),
+			'information/rating'        => array(),
+			'information/promo'         => array('page'),
 		);
 
 		if (!isset($params_by_route[$route])) {
@@ -500,5 +529,109 @@ class ControllerCommonHeader extends Controller {
 	private function getHreflang($code) {
 		$parts = explode('-', strtolower($code));
 		return $parts[0];
+	}
+
+	// uk-ua -> uk_UA (og:locale)
+	private function locale($code) {
+		$parts = explode('-', strtolower((string)$code));
+
+		return $parts[0] . '_' . strtoupper(isset($parts[1]) ? $parts[1] : $parts[0]);
+	}
+
+	// og:image за замовчуванням: image/catalog/og-image.jpg (1200×630), інакше постер велкому, інакше apple-touch-icon
+	private function defaultOgImage($server) {
+		foreach (array('catalog/og-image.jpg', 'catalog/og-image.png', 'catalog/hero/welcome-poster.jpg', 'catalog/apple-touch-icon.png') as $file) {
+			if (is_file(DIR_IMAGE . $file)) {
+				return $server . 'image/' . $file;
+			}
+		}
+
+		return '';
+	}
+
+	// ширина/висота локальної картинки (og:image:width/height); array(), коли невідомо
+	private function imageSize($url, $server) {
+		$path = '';
+
+		if ($url && strpos($url, $server) === 0) {
+			$path = DIR_ROOT . rawurldecode(substr($url, strlen($server)));
+		}
+
+		if ($path && is_file($path) && ($size = @getimagesize($path))) {
+			return array('width' => (int)$size[0], 'height' => (int)$size[1]);
+		}
+
+		return array();
+	}
+
+	/**
+	 * Organization + WebSite із SearchAction одним @graph (як у secured). Логотип — растровий
+	 * image/catalog/logo.png, якщо є (svg Google ігнорує), інакше config_logo.
+	 */
+	private function schemaSite($server, $phones) {
+		$base = rtrim($server, '/');
+		$name = html_entity_decode((string)$this->config->get('config_name'), ENT_QUOTES, 'UTF-8');
+
+		$organization = array(
+			'@type' => 'Organization',
+			'@id'   => $base . '/#organization',
+			'name'  => $name,
+			'url'   => $base . '/'
+		);
+
+		$logo = is_file(DIR_IMAGE . 'catalog/logo.png') ? 'catalog/logo.png' : (string)$this->config->get('config_logo');
+
+		if ($logo && is_file(DIR_IMAGE . $logo)) {
+			$organization['logo'] = $base . '/image/' . $logo;
+
+			if (($size = @getimagesize(DIR_IMAGE . $logo))) {
+				$organization['logo'] = array('@type' => 'ImageObject', 'url' => $base . '/image/' . $logo, 'width' => (int)$size[0], 'height' => (int)$size[1]);
+			}
+		}
+
+		if ($phones) {
+			$organization['telephone'] = $phones[0]['label'];
+			$organization['contactPoint'] = array();
+
+			foreach ($phones as $phone) {
+				$organization['contactPoint'][] = array(
+					'@type'             => 'ContactPoint',
+					'telephone'         => $phone['label'],
+					'contactType'       => 'customer service',
+					'areaServed'        => 'UA',
+					'availableLanguage' => array('uk', 'ru', 'en')
+				);
+			}
+		}
+
+		if ($this->config->get('config_email')) {
+			$organization['email'] = (string)$this->config->get('config_email');
+		}
+
+		$address = trim(html_entity_decode((string)$this->config->get('config_address'), ENT_QUOTES, 'UTF-8'));
+
+		if ($address !== '') {
+			$organization['address'] = array('@type' => 'PostalAddress', 'streetAddress' => preg_replace('/\s+/', ' ', strip_tags($address)), 'addressCountry' => 'UA');
+		}
+
+		$website = array(
+			'@type'      => 'WebSite',
+			'@id'        => $base . '/#website',
+			'url'        => $base . '/',
+			'name'       => $name,
+			'inLanguage' => (string)$this->language->get('code'),
+			'publisher'  => array('@id' => $base . '/#organization')
+		);
+
+		$search = html_entity_decode((string)$this->url->link('product/search'), ENT_QUOTES, 'UTF-8');
+
+		$website['potentialAction'] = array(
+			'@type'       => 'SearchAction',
+			// ЧПУ пошуку — /search/<запит> (startup/seo_url); без слага — ?search=
+			'target'      => array('@type' => 'EntryPoint', 'urlTemplate' => (strpos($search, '?') === false && strpos($search, 'index.php') === false) ? rtrim($search, '/') . '/{search_term_string}' : $search . '&search={search_term_string}'),
+			'query-input' => 'required name=search_term_string'
+		);
+
+		return json_encode(array('@context' => 'https://schema.org', '@graph' => array($organization, $website)), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG);
 	}
 }

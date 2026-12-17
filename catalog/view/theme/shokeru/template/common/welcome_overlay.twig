@@ -8,6 +8,24 @@
      4. вихід        — ролик догрався (або Esc) — накладка їде вниз і відкриває головну.
    Показ: ControllerCommonHome::shouldShowWelcome() — перший візит завжди, далі кілька разів на місяць, ?welcome=1 примусово, ботам ніколи.
    Налаштування: Дизайн → Вітальний екран (welcome_*). #}
+<script>
+/* Черга завантажень під велкомом (стандарт групи, еталон — hydrophob.ua): поки накладка на екрані, window.wlHold = true
+   і тягнеться лише перший екран; коли велком-ролик уже грає й докачаний (або через 7 с, або накладку закрили/пропустили) —
+   window.wlIdle() знімає wlHold і шле document подію 'wl:idle'. Важкі скрипти (прогрів роликів, ролики нижніх секцій, 3D):
+   if (window.wlHold) document.addEventListener('wl:idle', go, { once: true }); else go();
+   Буферизацію ролика й закриття відстежує js/features.js initWelcome. */
+window.wlHold = true;
+(function () {
+  var done = false;
+  window.wlIdle = function () {
+    if (done) return;
+    done = true;
+    window.wlHold = false;
+    try { document.dispatchEvent(new CustomEvent('wl:idle')); } catch (e) {}
+  };
+  setTimeout(window.wlIdle, 7000);
+})();
+</script>
 <div class="welcome-overlay" id="welcome-overlay" data-welcome role="dialog" aria-modal="true" aria-label="{{ text_aria }}">
   <div class="welcome-preloader" data-welcome-preloader aria-hidden="true">
     <div class="welcome-preloader__inner">

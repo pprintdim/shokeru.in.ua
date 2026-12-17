@@ -1,4 +1,5 @@
 {{ header }}
+{% if schema_store %}<script type="application/ld+json">{{ schema_store|raw }}</script>{% endif %}
 <div class="kk-scope contact-page">
   <section class="kk-hero">
     <div class="container kk-container">
@@ -149,7 +150,17 @@
     </div>
   </section>
 
-  {% if map_query %}
+  {% if map_lat and map_lng %}
+    {# карта: Leaflet + тайли OpenStreetMap, вантажиться, коли підходить до екрана (js/contacts-map.js) #}
+    <section class="kk-map" aria-label="{{ text_map_title }}">
+      <div class="container kk-container">
+        <div class="kk-map__head"><a class="kk-map__open" href="{{ map_link }}" target="_blank" rel="noopener">{{ text_map_open }}</a></div>
+        <div class="kk-map__frame kk-map__frame--leaflet kk-reveal" id="contacts-map" data-lat="{{ map_lat }}" data-lng="{{ map_lng }}" data-address="{{ map_address|e('html_attr') }}" data-title="{{ store|e('html_attr') }}" data-leaflet="{{ map_leaflet }}" role="region" aria-label="{{ text_map_title }}"></div>
+      </div>
+    </section>
+    <link rel="stylesheet" href="{{ map_css }}">
+    <script src="{{ map_js }}" defer></script>
+  {% elseif map_query %}
     <section class="kk-map">
       <div class="container kk-container">
         <div class="kk-map__frame kk-reveal">

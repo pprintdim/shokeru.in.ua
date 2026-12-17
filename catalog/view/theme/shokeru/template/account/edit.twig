@@ -54,6 +54,13 @@
         </div>
     </div>
 
+    <input type="hidden" name="newsletter_form" value="1">
+    <label class="profile__switch">
+        <input type="checkbox" name="newsletter" value="1" class="profile__switch-input"{% if newsletter %} checked{% endif %}>
+        <span class="profile__switch-track" aria-hidden="true"><span class="profile__switch-thumb"></span></span>
+        <span class="profile__switch-text"><span class="profile__switch-title">{{ entry_newsletter_toggle }}</span><span class="profile__switch-hint">{{ text_newsletter_hint }}</span></span>
+    </label>
+
     <div class="profile__form-bottom">
         <button class="profile__form-password btn-5 change-password" type="button">{{ button_change_password }}</button>
         <span></span>

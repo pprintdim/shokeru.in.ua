@@ -230,3 +230,6 @@ $_['help_dev_popup_text'] = 'Leave empty for the default text. The store phone i
 $_['entry_dev_footer_text'] = 'Footer line';
 $_['help_dev_footer_text'] = 'Leave empty for the default text.';
 $_['placeholder_dev_text'] = 'Empty — default text';
+
+$_['entry_index_products'] = 'Open products for indexing';
+$_['help_index_products']  = 'Yes - product pages without noindex and in the sitemap (products, images, product videos). No - products are noindex, follow.';

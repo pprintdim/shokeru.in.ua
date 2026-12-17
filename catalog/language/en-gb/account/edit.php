@@ -23,3 +23,6 @@ $_['error_telephone']    = 'Telephone must be between 3 and 32 characters!';
 $_['error_custom_field'] = '%s required!';
 $_['entry_fax']                  = 'Fax';
 $_['error_custom_field_validate'] = '%s is not valid!';
+
+$_['entry_newsletter_toggle'] = 'Newsletter';
+$_['text_newsletter_hint'] = 'New arrivals, offers and useful tips — at most once a week. Unsubscribe any time.';

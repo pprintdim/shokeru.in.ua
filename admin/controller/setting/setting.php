@@ -1088,6 +1088,12 @@ class ControllerSettingSetting extends Controller {
 		}
 
 		// Режим розробки: попап після замовлення + рядок у футері (порожні тексти — дефолтні з мовних файлів вітрини)
+		if (isset($this->request->post['config_index_products'])) {
+			$data['config_index_products'] = $this->request->post['config_index_products'];
+		} else {
+			$data['config_index_products'] = $this->config->get('config_index_products');
+		}
+
 		if (isset($this->request->post['config_dev_mode'])) {
 			$data['config_dev_mode'] = $this->request->post['config_dev_mode'];
 		} else {

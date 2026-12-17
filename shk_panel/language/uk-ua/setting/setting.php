@@ -185,3 +185,6 @@ $_['help_dev_popup_text'] = 'Порожнє поле — стандартний 
 $_['entry_dev_footer_text'] = 'Рядок у футері';
 $_['help_dev_footer_text'] = 'Порожнє поле — стандартний текст.';
 $_['placeholder_dev_text'] = 'Порожньо — стандартний текст';
+
+$_['entry_index_products'] = 'Відкрити товари для індексації';
+$_['help_index_products']  = 'Так — сторінки товарів без noindex і в карті сайту (розділи products, images, відео товарів). Ні — товари закриті noindex, follow.';

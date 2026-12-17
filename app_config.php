@@ -13,12 +13,24 @@ $is_mamp_root = strpos($root, '/Applications/MAMP/htdocs/') === 0 || strpos($roo
 $local_url = 'http://localhost:8888/' . ltrim((string)preg_replace('~^(/Applications|/Volumes/Projects)/MAMP/htdocs/~', '', $root), '/');
 $is_local = $is_mamp_root || in_array($host, array('localhost:8888', '127.0.0.1:8888', 'localhost', '127.0.0.1'), true);
 
+// storage поза веб-коренем, як у ядрі групи: /home/<site user>/storage/, якщо така тека є
+// (корінь CloudPanel — /home/<site user>/htdocs/<домен>/), інакше system/storage/.
+// app_config.local.php на сервері, як і раніше, має пріоритет.
+$storage = $root . 'system/storage/';
+
+if (!$is_local && preg_match('~^(/home/[^/]+)/htdocs/~', $root, $home) && is_dir($home[1] . '/storage/')) {
+	$storage = $home[1] . '/storage/';
+}
+
+// адреса сайту — бойовий домен (не з HTTP_HOST, щоб чужий Host не потрапив в абсолютні посилання)
+$live_url = 'https://shokeru.in.ua/';
+
 $settings = array(
 	'root' => $root,
-	'http_catalog' => $is_local ? $local_url : 'https://shokeru.autochemicals.s3.monosite.com.ua/',
-	'https_catalog' => $is_local ? $local_url : 'https://shokeru.autochemicals.s3.monosite.com.ua/',
+	'http_catalog' => $is_local ? $local_url : $live_url,
+	'https_catalog' => $is_local ? $local_url : $live_url,
 	'admin_path' => $is_local ? 'admin' : 'shk_panel',
-	'storage' => $is_local ? $root . 'system/storage/' : '/home/m366/web/shokeru.autochemicals.s3.monosite.com.ua/private/storage/',
+	'storage' => $storage,
 	'db' => array(
 		'driver' => 'mysqli',
 		'hostname' => $is_local ? 'localhost' : 'localhost',

@@ -375,6 +375,9 @@
       overlay.classList.add('is-leaving');
       body.classList.add('welcome-behind--out');
 
+      // черга під велкомом: накладку закрили/пропустили — нижнім секціям можна тягнутись
+      if (window.wlIdle) window.wlIdle();
+
       // з DOM прибираємо, коли анімація виходу дограла; скрол лишається замкненим до того
       setTimeout(function () {
         try { vid.pause(); } catch (e) {}
@@ -419,7 +422,8 @@
         firstProg = hero.length ? hero.filter(function (it) { return it.done; }).length / hero.length * 100 : 100;
       }, 150);
 
-      warm.gate(6000).then(function () { clearInterval(tick); firstProg = 100; resolve(); });
+      // прогрів першого екрана під прелоадером — не довше 2 с (прелоадер загалом ≤ 3,5 с)
+      warm.gate(2000).then(function () { clearInterval(tick); firstProg = 100; resolve(); });
     });
 
     function buffered() {
@@ -504,6 +508,13 @@
         var bg = vid.play();
         if (bg && bg.catch) bg.catch(function () {});
 
+        // черга під велкомом: ролик уже грає — щойно докачано до кінця, відпускаємо нижні секції (wl:idle);
+        // запобіжник 7 с стоїть у самій накладці (welcome_overlay.twig)
+        var idleTimer = setInterval(function () {
+          if (closed || !window.wlHold) { clearInterval(idleTimer); return; }
+          if (buffered() >= 99) { clearInterval(idleTimer); if (window.wlIdle) window.wlIdle(); }
+        }, 400);
+
         typeLead();
       }, 300);
     }
@@ -521,7 +532,8 @@
     var minShow = new Promise(function (resolve) { setTimeout(resolve, reduced ? 0 : 1200); });
 
     Promise.all([videoReady, firstReady, pageReady, minShow]).then(ready);
-    setTimeout(ready, 6000);
+    // логотип-прелоадер не довше 3,5 с (ready ще чекає 300 мс на згортання)
+    setTimeout(ready, 3200);
 
     /* Що вважаємо командою «грай зі звуком». Якщо на екрані cookie-банер — лише відповідь йому (клік або зникнення):
        саме вона дає браузеру право на звук, а реагувати на скрол, поки банер висить, неправильно.

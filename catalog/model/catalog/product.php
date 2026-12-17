@@ -75,6 +75,8 @@ class ModelCatalogProduct extends Model {
 				'product_id'       => $query->row['product_id'],
 				'name'             => $query->row['name'],
 				'description'      => $query->row['description'],
+				'important'        => isset($query->row['important']) ? $query->row['important'] : '',
+				'video'            => isset($query->row['video']) ? $query->row['video'] : '',
 				'meta_title'       => $query->row['meta_title'],
 				'meta_description' => $query->row['meta_description'],
 				'meta_keyword'     => $query->row['meta_keyword'],

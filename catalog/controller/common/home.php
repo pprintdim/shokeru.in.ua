@@ -68,7 +68,7 @@ class ControllerCommonHome extends Controller {
 		$data['prefetch_first'] = $hero['first'];
 
 		// прогрів роликів під прелоадером (спільний модуль групи) — у <head>, features.js initWelcome чекає на нього
-		$this->document->addScript('catalog/view/js/video-warmup.js?v=20261025');
+		$this->document->addScript('catalog/view/js/video-warmup.js?v=20261217');
 
 		return $this->load->view('common/welcome_overlay', $data);
 	}

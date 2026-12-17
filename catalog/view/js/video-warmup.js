@@ -16,6 +16,9 @@
  *   <video data-warm="hero">   — точно перший екран (інакше hero = у межах 1.5 висоти екрана)
  *   <video data-warm="skip">   — не чіпати (напр. сам ролик велкому, він уже грає)
  *   <video data-warm="lazy">   — лише кеш, без blob, найнижчий пріоритет (лайтбокси, модалки)
+ *
+ * Черга з велкомом: поки window.wlHold (його ставить накладка велкому), качаються лише hero-ролики;
+ * решта стартує на подію document 'wl:idle' — коли велком-ролик уже грає й докачаний.
  */
 (function (w, d) {
     'use strict';
@@ -154,7 +157,8 @@
     function pump() {
         var active = items.filter(function (i) { return i.fetching; }).length;
         var next = items.filter(function (i) { return !i.done && !i.fetching; });
-        if (saveData) next = next.filter(function (i) { return i.kind === 'hero'; });
+        // черга під велкомом: поки window.wlHold — лише hero; решта після події wl:idle
+        if (saveData || w.wlHold) next = next.filter(function (i) { return i.kind === 'hero'; });
         while (active < CONCURRENCY && next.length) {
             fetchItem(next.shift()).then(pump);
             active++;
@@ -185,6 +189,9 @@
         var it = byUrl[abs(url)];
         return it && it.blob ? it.blob : url;
     }
+
+    // велком уже грає й докачаний (або закритий) — докачуємо решту черги
+    d.addEventListener('wl:idle', function () { if (started) pump(); });
 
     // звільняємо blob при виході зі сторінки
     w.addEventListener('pagehide', function () {

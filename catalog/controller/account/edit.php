@@ -23,6 +23,11 @@ class ControllerAccountEdit extends Controller {
 		if (($this->request->server['REQUEST_METHOD'] == 'POST') && $this->validate()) {
 			$this->model_account_customer->editCustomer($this->customer->getId(), $this->request->post);
 
+			// підписка на розсилку — перемикач у цій же формі профілю (окремої сторінки newsletter нема, /newsletter → 301)
+			if (isset($this->request->post['newsletter_form'])) {
+				$this->model_account_customer->editNewsletter(!empty($this->request->post['newsletter']) ? 1 : 0);
+			}
+
 			$this->session->data['success'] = $this->language->get('text_success');
 
 			$this->response->redirect($this->url->link('account/account', '', true));
@@ -107,6 +112,14 @@ class ControllerAccountEdit extends Controller {
 			$data['telephone'] = $customer_info['telephone'];
 		} else {
 			$data['telephone'] = '';
+		}
+
+		if (isset($this->request->post['newsletter_form'])) {
+			$data['newsletter'] = !empty($this->request->post['newsletter']);
+		} elseif (!empty($customer_info)) {
+			$data['newsletter'] = !empty($customer_info['newsletter']);
+		} else {
+			$data['newsletter'] = false;
 		}
 
 		if (isset($this->request->post['custom_field']['account'])) {

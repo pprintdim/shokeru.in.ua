@@ -63,3 +63,7 @@ $_['text_in_cart_qty'] = 'Already in cart: %s pcs';
 $_['text_go_to_cart'] = 'Go to cart';
 $_['text_in_cart_checkout'] = 'In cart — checkout';
 $_['text_bar_buy'] = 'Buy';
+$_['text_important_heading'] = 'Good to know';
+$_['text_notice_1'] = 'Sold to buyers 18 years and older';
+$_['text_notice_2'] = 'Use only within the limits of the law';
+$_['text_notice_3'] = 'Check the charge level regularly';

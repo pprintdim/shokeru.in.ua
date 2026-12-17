@@ -25,3 +25,6 @@ $_['error_custom_field'] = '%s необходим!';
 
 $_['entry_fax']                  = 'Факс';
 $_['error_custom_field_validate'] = ' некорректно!';
+
+$_['entry_newsletter_toggle'] = 'Подписка на рассылку';
+$_['text_newsletter_hint'] = 'Новинки, акции и полезные советы — не чаще раза в неделю. Отписаться можно в любой момент.';

@@ -3,6 +3,8 @@
  * Карта сайту: лише сторінки, відкриті для індексації (див. common/header::getRobots).
  * Товари (і карта їхніх картинок) — тільки коли config_index_products = 1; виробники, акції й новинки
  * закриті noindex, тому в карті їх нема.
+ *   /sitemap/videos.xml   відео (video:video): ролики hero на головній + відео товарів (oc_product.video, коли товари відкриті)
+ *   /sitemap/style.xml    XSL для людей (sitemap.xsl у корені сайту), як у secured
  */
 class ControllerExtensionFeedGoogleSitemap extends Controller {
 
@@ -31,22 +33,35 @@ class ControllerExtensionFeedGoogleSitemap extends Controller {
 	}
 
 	private function emptyUrlset() {
-		return '<?xml version="1.0" encoding="UTF-8"?>' . $this->openUrlset() . "\n</urlset>";
+		return $this->xmlHead() . $this->openUrlset() . "\n</urlset>";
+	}
+
+	// XML-декларація + XSL для людей (браузер малює таблицю, роботи читають XML як є)
+	private function xmlHead() {
+		return '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<?xml-stylesheet type="text/xsl" href="' . $this->xmlUrl($this->baseUrl() . '/sitemap/style.xml') . '"?>' . "\n";
 	}
 
 	public function index() {
-		if (!$this->config->get('feed_google_sitemap_status')) {
-			return;
-		}
-
-		ob_start();
-
 		$uri  = parse_url($this->request->server['REQUEST_URI'], PHP_URL_PATH);
 		$type = trim(str_replace('/sitemap', '', $uri), '/');
 		$type = preg_replace('/\.xml$/', '', $type);
 		if (!$type && isset($this->request->get['sitemap_section'])) {
 			$type = preg_replace('/[^a-z]/', '', (string)$this->request->get['sitemap_section']);
 		}
+
+		// XSL для людей: віддається завжди, навіть коли фід вимкнений (на нього посилаються всі розділи)
+		if ($type === 'style') {
+			$this->response->addHeader('Content-Type: text/xsl; charset=UTF-8');
+			$this->response->setOutput(is_file(DIR_ROOT . 'sitemap.xsl') ? (string)file_get_contents(DIR_ROOT . 'sitemap.xsl') : '');
+
+			return;
+		}
+
+		if (!$this->config->get('feed_google_sitemap_status')) {
+			return;
+		}
+
+		ob_start();
 
 		$this->response->addHeader('Content-Type: application/xml; charset=UTF-8');
 
@@ -67,6 +82,9 @@ class ControllerExtensionFeedGoogleSitemap extends Controller {
 				// сторінки виробників — noindex: порожній набір, розділ лишається лише для старих посилань
 				$output = $this->emptyUrlset();
 				break;
+			case 'videos':
+				$output = $this->sitemapVideos();
+				break;
 			case 'images':
 				// тут адреси товарів — тому лише разом із ними
 				$output = $this->productsIndexable() ? $this->sitemapImages() : $this->emptyUrlset();
@@ -84,11 +102,11 @@ class ControllerExtensionFeedGoogleSitemap extends Controller {
 	private function sitemapIndex() {
 		$base = $this->baseUrl();
 
-		$output  = '<?xml version="1.0" encoding="UTF-8"?>';
+		$output  = $this->xmlHead();
 		$output .= '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
 
 		// розділи як у secured.in.ua: категорії й статті блогу — окремими картами
-		$sections = $this->productsIndexable() ? array('pages', 'categories', 'products', 'posts', 'images') : array('pages', 'categories', 'posts');
+		$sections = $this->productsIndexable() ? array('pages', 'categories', 'products', 'posts', 'images', 'videos') : array('pages', 'categories', 'posts', 'videos');
 
 		foreach ($sections as $section) {
 			$output .= '<sitemap>';
@@ -105,7 +123,7 @@ class ControllerExtensionFeedGoogleSitemap extends Controller {
 	private function sitemapPages() {
 		$this->load->model('catalog/information');
 
-		$output  = '<?xml version="1.0" encoding="UTF-8"?>';
+		$output  = $this->xmlHead();
 		$output .= $this->openUrlset();
 
 		$pages = [
@@ -116,6 +134,8 @@ class ControllerExtensionFeedGoogleSitemap extends Controller {
 			['route' => 'information/contact',  'changefreq' => 'monthly', 'priority' => '0.5'],
 			['route' => 'information/customer', 'changefreq' => 'monthly', 'priority' => '0.5'],
 			['route' => 'information/payment_delivery', 'changefreq' => 'monthly', 'priority' => '0.5'],
+			// рейтинг за відгуками — відкритий для індексації (/promo, як і акції, — noindex)
+			['route' => 'information/rating',   'changefreq' => 'weekly',  'priority' => '0.6'],
 		];
 
 		foreach ($pages as $page) {
@@ -146,7 +166,7 @@ class ControllerExtensionFeedGoogleSitemap extends Controller {
 	private function sitemapCategories() {
 		$this->load->model('catalog/category');
 
-		$output  = '<?xml version="1.0" encoding="UTF-8"?>';
+		$output  = $this->xmlHead();
 		$output .= $this->openUrlset();
 
 		// lastmod категорії = найсвіжіша з дат: сама категорія або будь-який активний товар її гілки
@@ -166,7 +186,7 @@ class ControllerExtensionFeedGoogleSitemap extends Controller {
 	}
 
 	private function sitemapPosts() {
-		$output  = '<?xml version="1.0" encoding="UTF-8"?>';
+		$output  = $this->xmlHead();
 		$output .= $this->openUrlset();
 
 		$blog_query = $this->db->query("
@@ -193,7 +213,7 @@ class ControllerExtensionFeedGoogleSitemap extends Controller {
 	}
 
 	private function sitemapProducts() {
-		$output  = '<?xml version="1.0" encoding="UTF-8"?>';
+		$output  = $this->xmlHead();
 		$output .= $this->openUrlset();
 
 		$query = $this->db->query("
@@ -223,7 +243,7 @@ class ControllerExtensionFeedGoogleSitemap extends Controller {
 	private function sitemapBrands() {
 		$this->load->model('catalog/manufacturer');
 
-		$output  = '<?xml version="1.0" encoding="UTF-8"?>';
+		$output  = $this->xmlHead();
 		$output .= $this->openUrlset();
 
 		foreach ($this->model_catalog_manufacturer->getManufacturers() as $manufacturer) {
@@ -244,7 +264,7 @@ class ControllerExtensionFeedGoogleSitemap extends Controller {
 		$width  = (int)$this->config->get('theme_' . $this->config->get('config_theme') . '_image_popup_width')  ?: 1800;
 		$height = (int)$this->config->get('theme_' . $this->config->get('config_theme') . '_image_popup_height') ?: 1800;
 
-		$output  = '<?xml version="1.0" encoding="UTF-8"?>';
+		$output  = $this->xmlHead();
 		$output .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">';
 
 		$lang_id  = (int)$this->config->get('config_language_id');
@@ -408,5 +428,212 @@ class ControllerExtensionFeedGoogleSitemap extends Controller {
 	private function hreflang($code) {
 		$parts = explode('-', strtolower($code));
 		return $parts[0];
+	}
+
+	/**
+	 * Відео (video:video): ролики hero-слайдшоу на головній (банери типу «Відео») і відео товарів
+	 * (oc_product.video: mp4 або YouTube) — останні лише коли товари відкриті для індексації.
+	 * Google вимагає назву, опис і мініатюру — без них ролик пропускаємо.
+	 */
+	private function sitemapVideos() {
+		$base = $this->baseUrl();
+		$name = html_entity_decode((string)$this->config->get('config_name'), ENT_QUOTES, 'UTF-8');
+		$entries = array(); // loc => videos
+
+		// 1) hero-слайдшоу: усі екземпляри модуля slideshow, банери типу video мовою за замовчуванням
+		try {
+			$language_id = (int)$this->config->get('config_language_id');
+			$modules = $this->db->query("SELECT setting FROM " . DB_PREFIX . "module WHERE code = 'slideshow'");
+			$seen = array();
+
+			foreach ($modules->rows as $module) {
+				$setting = json_decode($module['setting'], true);
+
+				if (empty($setting['banner_id']) || (isset($setting['status']) && !$setting['status'])) {
+					continue;
+				}
+
+				$rows = $this->db->query("SELECT bi.* FROM " . DB_PREFIX . "banner_image bi JOIN " . DB_PREFIX . "banner b ON (b.banner_id = bi.banner_id AND b.status = '1') WHERE bi.banner_id = '" . (int)$setting['banner_id'] . "' AND bi.language_id = '" . $language_id . "' ORDER BY bi.sort_order ASC");
+
+				foreach ($rows->rows as $row) {
+					$file = isset($row['video']) ? ltrim((string)$row['video'], '/') : '';
+
+					if ((isset($row['type']) && $row['type'] !== 'video') || $file === '' || isset($seen[$file]) || !is_file(DIR_IMAGE . $file)) {
+						continue;
+					}
+
+					$seen[$file] = true;
+
+					$title = $this->plain(isset($row['title']) ? $row['title'] : '');
+					$text = $this->plain(isset($row['description']) ? $row['description'] : '');
+
+					if ($title === '') {
+						$title = $name;
+					}
+
+					if ($text === '') {
+						$text = $this->plain((string)$this->config->get('config_meta_description'));
+					}
+
+					$poster = (!empty($row['image']) && is_file(DIR_IMAGE . $row['image'])) ? $base . '/image/' . $this->encodePath($row['image']) : '';
+
+					if ($text === '' || $poster === '') {
+						continue;
+					}
+
+					$entries[$base . '/'][] = array(
+						'title'       => $title,
+						'description' => $text,
+						'thumbnail'   => $poster,
+						'content'     => $base . '/image/' . $this->encodePath($file),
+						'player'      => '',
+						'duration'    => $this->mp4Seconds(DIR_IMAGE . $file),
+						'published'   => date('c', filemtime(DIR_IMAGE . $file))
+					);
+				}
+			}
+		} catch (Exception $e) {
+			// стара схема banner_image без колонок type/video — розділ просто без роликів hero
+		}
+
+		// 2) відео товарів
+		if ($this->productsIndexable()) {
+			try {
+				$query = $this->db->query("SELECT p.product_id, p.image, p.video, p.date_modified, pd.name, pd.meta_description, pd.description FROM " . DB_PREFIX . "product p LEFT JOIN " . DB_PREFIX . "product_description pd ON (p.product_id = pd.product_id AND pd.language_id = '" . (int)$this->config->get('config_language_id') . "') LEFT JOIN " . DB_PREFIX . "product_to_store p2s ON (p.product_id = p2s.product_id) WHERE p.status = '1' AND p.date_available <= NOW() AND p.video <> '' AND p2s.store_id = '" . (int)$this->config->get('config_store_id') . "' GROUP BY p.product_id ORDER BY p.sort_order ASC");
+			} catch (Exception $e) {
+				$query = null;
+			}
+
+			foreach ($query ? $query->rows : array() as $product) {
+				$loc = html_entity_decode($this->url->link('product/product', 'product_id=' . (int)$product['product_id']), ENT_QUOTES, 'UTF-8');
+
+				if (strpos($loc, 'index.php') !== false) {
+					continue;
+				}
+
+				$loc = preg_replace('~^http:~i', 'https:', $loc);
+				$raw = trim((string)$product['video']);
+				$title = $this->plain($product['name']);
+				$text = $this->plain($product['meta_description']);
+
+				if ($text === '') {
+					$text = utf8_substr($this->plain($product['description']), 0, 300);
+				}
+
+				$item = array('title' => $title, 'description' => $text, 'thumbnail' => '', 'content' => '', 'player' => '', 'duration' => 0, 'published' => date('c', strtotime($product['date_modified'])));
+
+				if (preg_match('~(?:youtu\.be/|v=|embed/|shorts/)([A-Za-z0-9_-]{11})~', $raw, $m) || (preg_match('~^[A-Za-z0-9_-]{11}$~', $raw, $m) && ($m[1] = $m[0]))) {
+					$item['player'] = 'https://www.youtube.com/embed/' . $m[1];
+					$item['thumbnail'] = 'https://i.ytimg.com/vi/' . $m[1] . '/hqdefault.jpg';
+				} else {
+					if (preg_match('~^https?://~i', $raw)) {
+						$item['content'] = $raw;
+					} else {
+						$path = ltrim($raw, '/');
+						$file = (strpos($path, 'image/') === 0) ? DIR_ROOT . $path : DIR_IMAGE . $path;
+
+						if (!is_file($file)) {
+							continue;
+						}
+
+						$item['content'] = $base . '/' . ((strpos($path, 'image/') === 0) ? '' : 'image/') . $this->encodePath($path);
+						$item['duration'] = $this->mp4Seconds($file);
+					}
+
+					if ($product['image'] && is_file(DIR_IMAGE . $product['image'])) {
+						$item['thumbnail'] = $base . '/image/' . $this->encodePath($product['image']);
+					}
+				}
+
+				if ($title === '' || $text === '' || $item['thumbnail'] === '') {
+					continue;
+				}
+
+				$entries[$loc][] = $item;
+			}
+		}
+
+		$output  = $this->xmlHead();
+		$output .= $this->openUrlset(' xmlns:video="http://www.google.com/schemas/sitemap-video/1.1"');
+
+		foreach ($entries as $loc => $videos) {
+			$output .= "\n<url><loc>" . $this->xmlUrl($loc) . '</loc>';
+
+			foreach ($videos as $video) {
+				$output .= '<video:video>';
+				$output .= '<video:thumbnail_loc>' . $this->xmlUrl($video['thumbnail']) . '</video:thumbnail_loc>';
+				$output .= '<video:title>' . $this->xmlText($video['title']) . '</video:title>';
+				$output .= '<video:description>' . $this->xmlText(utf8_substr($video['description'], 0, 2000)) . '</video:description>';
+
+				if ($video['content'] !== '') {
+					$output .= '<video:content_loc>' . $this->xmlUrl($video['content']) . '</video:content_loc>';
+				}
+
+				if ($video['player'] !== '') {
+					$output .= '<video:player_loc>' . $this->xmlUrl($video['player']) . '</video:player_loc>';
+				}
+
+				if ($video['duration'] > 0) {
+					$output .= '<video:duration>' . (int)$video['duration'] . '</video:duration>';
+				}
+
+				$output .= '<video:publication_date>' . $this->xmlText($video['published']) . '</video:publication_date>';
+				$output .= '<video:family_friendly>yes</video:family_friendly>';
+				$output .= '<video:live>no</video:live>';
+				$output .= '</video:video>';
+			}
+
+			$output .= '</url>';
+		}
+
+		$output .= "\n</urlset>";
+
+		return $output;
+	}
+
+	// текст без тегів і зайвих пробілів (для video:title / video:description)
+	private function plain($text) {
+		$text = html_entity_decode((string)$text, ENT_QUOTES, 'UTF-8');
+		$text = str_ireplace(array('<br>', '<br/>', '<br />'), ' ', $text);
+
+		return trim(preg_replace('/\s+/u', ' ', strip_tags($text)));
+	}
+
+	// шлях файла для URL: кожен сегмент через rawurlencode
+	private function encodePath($path) {
+		return implode('/', array_map('rawurlencode', explode('/', ltrim((string)$path, '/'))));
+	}
+
+	// тривалість mp4 у секундах з атома mvhd (без ffprobe на сервері); 0 — не вдалося прочитати (як у secured)
+	private function mp4Seconds($file) {
+		if (!is_file($file)) {
+			return 0;
+		}
+
+		$data = (string)@file_get_contents($file, false, null, 0, 4194304);
+		$pos = strpos($data, 'mvhd');
+
+		if ($pos === false && filesize($file) <= 67108864) {
+			$data = (string)@file_get_contents($file);
+			$pos = strpos($data, 'mvhd');
+		}
+
+		if ($pos === false || strlen($data) < $pos + 36) {
+			return 0;
+		}
+
+		if (ord($data[$pos + 4]) == 1) {
+			$timescale = unpack('N', substr($data, $pos + 24, 4));
+			$duration = unpack('J', substr($data, $pos + 28, 8));
+		} else {
+			$timescale = unpack('N', substr($data, $pos + 16, 4));
+			$duration = unpack('N', substr($data, $pos + 20, 4));
+		}
+
+		if (empty($timescale[1])) {
+			return 0;
+		}
+
+		return max(1, (int)round($duration[1] / $timescale[1]));
 	}
 }

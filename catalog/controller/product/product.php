@@ -299,15 +299,50 @@ class ControllerProductProduct extends Controller {
 			$data['points'] = $product_info['points'];
 			$data['description'] = html_entity_decode($product_info['description'], ENT_QUOTES, 'UTF-8');
 
-			// YouTube-відео товару — прямий запит + нормалізація (id або будь-яке посилання)
-			$vq = $this->db->query("SELECT video FROM " . DB_PREFIX . "product WHERE product_id = '" . (int)$product_id . "'");
-			$raw_video = $vq->num_rows ? trim($vq->row['video']) : '';
-			$data['video'] = '';
+			// «Важливо знати»: пункти товару (oc_product_description.important, рядок = пункт),
+			// без них — загальні з мовного файла
+			$data['important'] = array();
+
+			foreach (preg_split('/\r\n|\r|\n/', html_entity_decode((string)$product_info['important'], ENT_QUOTES, 'UTF-8')) as $line) {
+				$line = trim(strip_tags($line), " \t-•");
+
+				if ($line !== '') {
+					$data['important'][] = $line;
+				}
+			}
+
+			if (!$data['important']) {
+				$data['important'] = array($this->language->get('text_notice_1'), $this->language->get('text_notice_2'), $this->language->get('text_notice_3'));
+			}
+
+			// Відео товару — поле «Відео» в картці товару (oc_product.video): посилання/ID YouTube
+			// або mp4 (шлях з медіатеки «catalog/…», шлях від кореня сайту чи URL). Порожньо — блоку нема.
+			$data['video'] = '';       // YouTube ID (для iframe)
+			$data['video_embed'] = ''; // адреса iframe YouTube
+			$data['video_file'] = '';  // адреса mp4
+
+			$raw_video = trim((string)$product_info['video']);
+
 			if ($raw_video !== '') {
 				if (preg_match('~(?:youtu\.be/|v=|embed/|shorts/)([A-Za-z0-9_-]{11})~', $raw_video, $vm)) {
 					$data['video'] = $vm[1];
-				} elseif (preg_match('~^[A-Za-z0-9_-]{11}$~', $raw_video)) {
+				} elseif (preg_match('~^[A-Za-z0-9_-]{11}$~', $raw_video) && !preg_match('~\.(mp4|webm|m4v|mov|ogv)$~i', $raw_video)) {
 					$data['video'] = $raw_video;
+				} elseif (preg_match('~^https?://~i', $raw_video)) {
+					$data['video_file'] = $raw_video;
+				} else {
+					$path = ltrim($raw_video, '/');
+
+					// значення з медіатеки адмінки — відносно image/
+					if (strpos($path, 'image/') !== 0 && is_file(DIR_IMAGE . $path)) {
+						$path = 'image/' . $path;
+					}
+
+					$data['video_file'] = ($this->request->server['HTTPS'] ? $this->config->get('config_ssl') : $this->config->get('config_url')) . $path;
+				}
+
+				if ($data['video']) {
+					$data['video_embed'] = 'https://www.youtube.com/embed/' . $data['video'];
 				}
 			}
 
@@ -323,6 +358,7 @@ class ControllerProductProduct extends Controller {
 
 			if ($product_info['image']) {
 				$data['popup'] = $this->model_tool_image->resize($product_info['image'], $this->config->get('theme_' . $this->config->get('config_theme') . '_image_popup_width'), $this->config->get('theme_' . $this->config->get('config_theme') . '_image_popup_height'));
+				$this->document->setOgImage($data['popup']);
 			} else {
 				$data['popup'] = '';
 			}
@@ -430,7 +466,7 @@ class ControllerProductProduct extends Controller {
 
 			// відгук лишає лише покупець, що увійшов (як у групі hydrophob): гостю кнопка
 			// відкриває попап входу і повертає на товар до форми відгуку
-			$data['review_guest'] = true; // відгук можуть лишати й гості
+			$data['review_guest'] = $this->customer->isLogged();
 
 			if ($this->customer->isLogged()) {
 				$data['customer_name'] = $this->customer->getFirstName() . '&nbsp;' . $this->customer->getLastName();
@@ -711,6 +747,16 @@ class ControllerProductProduct extends Controller {
 					$this->response->setOutput(json_encode(array('success' => $this->language->get('text_success'))));
 					return;
 				}
+
+				// відгук лише від покупця, що увійшов (гостю на вітрині — попап входу)
+				if (!$this->customer->isLogged()) {
+					$this->response->addHeader('Content-Type: application/json');
+					$this->response->setOutput(json_encode(array('error' => $this->language->get('error_review_login'))));
+					return;
+				}
+
+				$this->request->post['name'] = isset($this->request->post['name']) ? trim($this->request->post['name']) : '';
+				$this->request->post['text'] = isset($this->request->post['text']) ? $this->request->post['text'] : '';
 
 				if ((utf8_strlen($this->request->post['name']) < 3) || (utf8_strlen($this->request->post['name']) > 25)) {
 					$json['error'] = $this->language->get('error_name');

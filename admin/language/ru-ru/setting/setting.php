@@ -224,3 +224,6 @@ $_['help_dev_popup_text'] = 'Пустое поле — стандартный т
 $_['entry_dev_footer_text'] = 'Строка в футере';
 $_['help_dev_footer_text'] = 'Пустое поле — стандартный текст.';
 $_['placeholder_dev_text'] = 'Пусто — стандартный текст';
+
+$_['entry_index_products'] = 'Открыть товары для индексации';
+$_['help_index_products']  = 'Да — страницы товаров без noindex и в карте сайта (разделы products, images, видео товаров). Нет — товары закрыты noindex, follow.';
